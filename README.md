@@ -132,6 +132,40 @@ Both sets are synthetic: the messages were written by hand for this project, not
 
 Then ask: "what do I keep correcting?" The skill runs the scan, shows the dry-run diff and writes only after you confirm.
 
+## Use it in CI (GitHub Action)
+
+`sayitonce check` lints the agent rules files in a repo: every `CLAUDE.md`, `AGENTS.md` and `.claude/CLAUDE.md`. It fails when the sayitonce markers are broken or duplicated, when a rules file holds a secret, an email or a home path (it reports the line, never the value), and when `CLAUDE.md` and `AGENTS.md` in one folder carry different sayitonce rules, which happens fast on teams that use Claude Code and Codex side by side. `check --sync` shows the diff that copies the newer block over; add `--write` to apply it.
+
+Rules check on pull requests:
+
+```yaml
+on: pull_request
+jobs:
+  agent-rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: Insipid5/sayitonce@v0.2.0
+```
+
+Scan the session logs after a [claude-code-action](https://github.com/anthropics/claude-code-action) run and keep the report:
+
+```yaml
+      - uses: anthropics/claude-code-action@v1
+        with:
+          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+      - uses: Insipid5/sayitonce@v0.2.0
+        id: sayitonce
+        with:
+          logs: ~/.claude/projects
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sayitonce-report
+          path: ${{ steps.sayitonce.outputs.report }}
+```
+
+Results go to the job summary as a table, and problems show up as annotations on the PR. Inputs: `mode` (`check` or `sync`), `logs` (a folder of Claude Code, Codex or Gemini logs, scanned with `--since all`), `fail-on` (`problems` or `never`), `html` (report path, default `sayitonce-report.html`). Outputs: `problems`, `clusters`, `report`. Works on Linux, macOS and Windows runners. Add `sayitonce:ignore` to a line to accept it.
+
 ## FAQ
 
 **Does it send my logs anywhere?** No. There is no network code.

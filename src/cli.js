@@ -4,6 +4,7 @@ import { resolve, join, dirname, basename } from 'node:path';
 import { homedir } from 'node:os';
 import { scan, VERSION, DEMO_DIR, AGENTS, projectDirFor } from './pipeline.js';
 import { planApply, ApplyError } from './apply.js';
+import { runCheck, renderCheckText } from './check.js';
 
 const HELP = `sayitonce ${VERSION}: say it once, your agent remembers.
 
@@ -14,6 +15,7 @@ Local only: no LLM, no network, nothing leaves this machine.
 Usage
   sayitonce [path...]           scan default log locations (or the given dirs/files)
   sayitonce apply [path...]     propose rules for this project as a diff (writes nothing)
+  sayitonce check               lint CLAUDE.md / AGENTS.md in this repo (exit 1 on problems)
 
 Examples
   npx sayitonce --demo                   try it on the bundled synthetic logs
@@ -22,12 +24,14 @@ Examples
   npx sayitonce --html report.html       write a shareable single-file report
   npx sayitonce apply                    show the CLAUDE.md diff for this project
   npx sayitonce apply --write            write it (backup saved as CLAUDE.md.sayitonce.bak)
+  npx sayitonce check                    markers, secrets and CLAUDE.md / AGENTS.md drift
 
 Options
   --demo                  use the bundled demo corpus (apply --demo only prints)
   --json                  print the report as JSON (notes go to stderr)
   --html <file>           write the HTML report
   --card <file.svg>       write the 1200x630 share card
+  --markdown <file>       write the report as markdown (e.g. a GitHub step summary)
   --since <Nd|Nw|Nm|all>  time window (default 90d)
   --project <path>        only this project (repeatable)
   --agent <name>          claude, codex, gemini or cursor (repeatable; default all found)
@@ -47,20 +51,31 @@ apply options
   --include-covered       also write rules already present in your rule files
   --include-unfixed       also write "keeps failing" notes for commands with no known fix
 
+check options
+  --root <dir>            repo to check (default: current folder)
+  --sync                  if CLAUDE.md and AGENTS.md carry different sayitonce rules,
+                          show the diff that copies the newest block to the other file
+  --write                 with --sync: write it (backup saved first)
+  --json, --markdown <f>  as above
+  Checks: sayitonce markers balanced and not duplicated; no secrets, emails or home
+  paths (line numbers only, values never printed; add "sayitonce:ignore" to a line
+  to accept it); CLAUDE.md and AGENTS.md in one folder carry the same rules.
+
 Environment
   CLAUDE_CONFIG_DIR, CODEX_HOME, GEMINI_HOME   override log roots
   SAYITONCE_NOW=<ISO date>                      pin the clock (reproducible output)
 
-Exit codes: 0 ok (also when nothing is found), 1 runtime error, 2 bad usage.
+Exit codes: 0 ok (also when nothing is found), 1 runtime error or check problems, 2 bad usage.
 `;
 
 class UsageError extends Error {}
 
-const BOOL = new Set(['demo', 'json', 'write', 'global', 'hooks', 'include-covered', 'include-unfixed', 'no-redact', 'no-color', 'help', 'version', 'color', 'redact']);
-const VALUE = new Set(['html', 'card', 'since', 'project', 'agent', 'min-count', 'top', 'target']);
+const BOOL = new Set(['demo', 'json', 'write', 'sync', 'global', 'hooks', 'include-covered', 'include-unfixed', 'no-redact', 'no-color', 'help', 'version', 'color', 'redact']);
+const VALUE = new Set(['html', 'card', 'markdown', 'root', 'since', 'project', 'agent', 'min-count', 'top', 'target']);
 const REPEAT = new Set(['project', 'agent']);
 const SHORT = { h: 'help', v: 'version' };
 const APPLY_ONLY = new Set(['write', 'global', 'hooks', 'include-covered', 'include-unfixed', 'target']);
+const CHECK_OPTS = new Set(['_', 'project', 'agent', 'json', 'markdown', 'root', 'sync', 'write', 'no-color', 'color']);
 
 export function parseArgs(argv) {
   const o = { _: [], project: [], agent: [] };
@@ -123,6 +138,11 @@ function fallbackTerminal(report, { top = 10 } = {}) {
   return `${lines.join('\n')}\n`;
 }
 
+// "~/.claude/projects" arrives unexpanded from quoted shells and CI inputs
+function expandHome(p) {
+  return p === '~' || /^~[\\/]/.test(p) ? join(homedir(), p.slice(1)) : p;
+}
+
 function useColor(o, stream) {
   if (o['no-color'] || process.env.NO_COLOR) return false;
   if (process.env.FORCE_COLOR && process.env.FORCE_COLOR !== '0') return true;
@@ -159,8 +179,11 @@ export async function main(argv, io = {}) {
     if (o.version) { out(`${VERSION}\n`); return 0; }
     let cmd = 'scan';
     if (o._[0] === 'apply') { cmd = 'apply'; o._.shift(); }
+    else if (o._[0] === 'check') { cmd = 'check'; o._.shift(); }
     else if (o._[0] === 'scan') o._.shift();
     else if (o._[0] === 'help') { out(HELP); return 0; }
+    if (cmd === 'check') return await runCheckCmd(o, { out, err, stdout });
+    for (const k of ['root', 'sync']) if (o[k]) throw new UsageError(`--${k} only works with "sayitonce check"`);
     if (cmd !== 'apply') for (const k of APPLY_ONLY) if (o[k]) throw new UsageError(`--${k} only works with "sayitonce apply"`);
     for (const a of o.agent) if (!AGENTS.includes(a)) throw new UsageError(`--agent must be one of ${AGENTS.join(', ')} (got "${a}")`);
     if (o.target && !['claude', 'agents', 'both'].includes(o.target)) throw new UsageError('--target must be claude, agents or both');
@@ -169,7 +192,7 @@ export async function main(argv, io = {}) {
     if (o.demo && !existsSync(DEMO_DIR)) throw new Error('demo corpus not found (fixtures/demo is missing from this install)');
 
     const scanOpts = {
-      demo: !!o.demo, paths: o.demo ? [] : o._, since: o.since ?? (o.demo ? 'all' : undefined),
+      demo: !!o.demo, paths: o.demo ? [] : o._.map(expandHome), since: o.since ?? (o.demo ? 'all' : undefined),
       projects: cmd === 'apply' || o.demo ? undefined : o.project, agents: o.agent, minCount, redact: !o['no-redact'],
     };
     if (o.demo && o.project.length && cmd !== 'apply') scanOpts.projects = o.project;
@@ -188,6 +211,11 @@ export async function main(argv, io = {}) {
       for (const n of report.stats.notes) err(`note: ${n}\n`);
     }
     const R = (o.html || o.card || !o.json) ? await loadRenderers() : {};
+    if (o.markdown) {
+      const md = await import('./report/markdown.js');
+      const p = writeOut(o.markdown, md.renderMarkdown(report, { top, home: homedir() }));
+      err(`Wrote ${p}\n`);
+    }
     if (o.html) {
       if (!R.html) throw new Error('HTML renderer is not available in this build');
       const p = writeOut(o.html, R.html.renderHtml(report));
@@ -212,6 +240,28 @@ export async function main(argv, io = {}) {
     if (process.env.SAYITONCE_DEBUG) err(`${e && e.stack}\n`);
     return 1;
   }
+}
+
+async function runCheckCmd(o, { out, err, stdout }) {
+  for (const k of Object.keys(o)) {
+    const set = Array.isArray(o[k]) ? o[k].length : o[k];
+    if (set && !CHECK_OPTS.has(k)) throw new UsageError(`--${k} does not work with "sayitonce check"`);
+  }
+  if (o._.length) throw new UsageError(`check takes no paths (use --root <dir>), got "${o._[0]}"`);
+  if (o.project.length || o.agent.length) throw new UsageError('check takes --root, not --project or --agent');
+  if (o.write && !o.sync) throw new UsageError('--write with check needs --sync');
+  const root = resolve(o.root || '.');
+  if (!existsSync(root)) throw new UsageError(`--root ${o.root} does not exist`);
+  const home = homedir();
+  const res = runCheck(root, { home, sync: !!o.sync, write: !!o.write });
+  if (o.markdown) {
+    const { renderCheckMarkdown } = await import('./report/markdown.js');
+    const p = writeOut(o.markdown, renderCheckMarkdown(res));
+    err(`Wrote ${p}\n`);
+  }
+  if (o.json) out(`${JSON.stringify({ ...res, root: home && res.root.startsWith(home) ? `~${res.root.slice(home.length)}` : res.root }, null, 2)}\n`);
+  else out(renderCheckText(res, { color: useColor(o, stdout) }));
+  return res.ok ? 0 : 1;
 }
 
 function runApply(report, o, { out, err, stdout }) {

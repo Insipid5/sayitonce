@@ -1,6 +1,6 @@
 {
   "name": "sayitonce",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Say it once. Your agent remembers. Mines your Claude Code, Codex and Gemini CLI logs for corrections you keep repeating and turns them into CLAUDE.md / AGENTS.md rules. Local, no LLM, zero dependencies.",
   "keywords": ["claude-code", "codex", "gemini-cli", "claude-md", "agents-md", "ai-agents", "corrections", "cli", "developer-tools"],
   "license": "MIT",

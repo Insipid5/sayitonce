@@ -1,0 +1,86 @@
+name: Action
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  self-test:
+    name: action / ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Rules check on this repo
+        id: own
+        uses: ./
+      - name: This repo has no problems
+        shell: bash
+        env:
+          PROBLEMS: ${{ steps.own.outputs.problems }}
+          CLUSTERS: ${{ steps.own.outputs.clusters }}
+        run: |
+          test "$PROBLEMS" = "0"
+          test "$CLUSTERS" = "0"
+
+      - name: Scan the demo logs
+        id: demo
+        uses: ./
+        with:
+          logs: fixtures/demo
+          html: out/sayitonce-report.html
+      - name: Demo logs give clusters and a report
+        shell: bash
+        env:
+          CLUSTERS: ${{ steps.demo.outputs.clusters }}
+          REPORT: ${{ steps.demo.outputs.report }}
+        run: |
+          echo "clusters=$CLUSTERS report=$REPORT"
+          test "$CLUSTERS" -gt 0
+          test -s "$REPORT"
+          grep -q "pnpm" out/sayitonce-report.html
+
+      - name: Add broken rules files (secret, duplicate marker, CLAUDE.md / AGENTS.md drift)
+        shell: bash
+        run: |
+          mkdir -p selftest-bad/pkg
+          cd selftest-bad
+          printf '# Rules\nexport API_TOKEN=ghp_abcdefghijklmnopqrstuvwxyz0123456789\n<!-- sayitonce:start -->\n- Use `pnpm`, not `npm`. <!-- 3x, 2 sessions, last 2026-11-01 -->\n<!-- sayitonce:end -->\n' > CLAUDE.md
+          printf '# Agents\n<!-- sayitonce:start -->\n- Use `vitest`, not `jest`. <!-- 2x, 2 sessions, last 2026-10-01 -->\n<!-- sayitonce:end -->\n' > AGENTS.md
+          printf '<!-- sayitonce:start -->\n<!-- sayitonce:start -->\n' > pkg/AGENTS.md
+      - name: Problems are reported (fail-on never)
+        id: bad
+        uses: ./
+        with:
+          fail-on: never
+      - name: Problems fail the step by default
+        id: failing
+        uses: ./
+        continue-on-error: true
+      - name: Sync fixes the drift
+        id: sync
+        uses: ./
+        with:
+          mode: sync
+          fail-on: never
+      - name: Check the counts
+        shell: bash
+        env:
+          BAD: ${{ steps.bad.outputs.problems }}
+          FAILING: ${{ steps.failing.outcome }}
+          AFTER: ${{ steps.sync.outputs.problems }}
+        run: |
+          echo "bad=$BAD failing=$FAILING after-sync=$AFTER"
+          test "$BAD" = "3"
+          test "$FAILING" = "failure"
+          test "$AFTER" = "2"
+          grep -q "pnpm" selftest-bad/AGENTS.md
+          ! grep -rq "ghp_" "$RUNNER_TEMP/sayitonce"

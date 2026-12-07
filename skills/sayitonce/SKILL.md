@@ -34,3 +34,4 @@ sayitonce reads the user's local agent logs (Claude Code, Codex, Gemini CLI), cl
 - If nothing is found, say so. Do not invent rules.
 - For a sample without touching the user's logs: `npx sayitonce --demo`.
 - To get a shareable page: `npx sayitonce --html report.html` (single file, no external requests).
+- To lint the rules files themselves: `npx sayitonce check` (broken markers, secrets, CLAUDE.md / AGENTS.md drift; exit 1 on problems). If CLAUDE.md and AGENTS.md have drifted, `npx sayitonce check --sync` shows the fix as a diff; add `--write` only after the user confirms.

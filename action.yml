@@ -1,0 +1,103 @@
+name: 'sayitonce agent rules check'
+description: 'Lint CLAUDE.md and AGENTS.md (markers, leaked secrets, Claude/Codex drift) and mine agent logs for repeated corrections.'
+author: 'Insipid5'
+branding:
+  icon: 'check-square'
+  color: 'green'
+inputs:
+  mode:
+    description: 'check (report problems) or sync (also copy the newest sayitonce block between CLAUDE.md and AGENTS.md, in the workspace)'
+    default: 'check'
+  logs:
+    description: 'Optional path to agent session logs (e.g. ~/.claude/projects after anthropics/claude-code-action, or a downloaded artifact). Scanned with --since all.'
+    default: ''
+  fail-on:
+    description: 'problems (fail the step when the rules check finds any) or never'
+    default: 'problems'
+  html:
+    description: 'Where to write the HTML report when logs is set, relative to the workspace'
+    default: 'sayitonce-report.html'
+outputs:
+  problems:
+    description: 'Number of problems found in the rules files'
+    value: ${{ steps.check.outputs.problems }}
+  clusters:
+    description: 'Number of repeated-correction clusters found in logs (0 when logs is empty)'
+    value: ${{ steps.logs.outputs.clusters || '0' }}
+  report:
+    description: 'Path of the HTML report (empty when logs is empty)'
+    value: ${{ steps.logs.outputs.report }}
+runs:
+  using: 'composite'
+  steps:
+    - uses: actions/setup-node@v5
+      with:
+        node-version: '22'
+    - name: Check agent rules files
+      id: check
+      shell: bash
+      env:
+        SIO_MODE: ${{ inputs.mode }}
+        SIO_FAIL_ON: ${{ inputs.fail-on }}
+        NO_COLOR: '1'
+      run: |
+        SIO="$GITHUB_ACTION_PATH/bin/sayitonce.js"
+        T="$RUNNER_TEMP/sayitonce"
+        mkdir -p "$T"
+        case "$SIO_MODE" in
+          check) SYNC="" ;;
+          sync) SYNC="--sync --write" ;;
+          *) echo "::error::sayitonce: mode must be check or sync (got \"$SIO_MODE\")"; exit 2 ;;
+        esac
+        case "$SIO_FAIL_ON" in
+          problems|never) ;;
+          *) echo "::error::sayitonce: fail-on must be problems or never (got \"$SIO_FAIL_ON\")"; exit 2 ;;
+        esac
+        set +e
+        node "$SIO" check --root . $SYNC --markdown "$T/check.md"
+        code=$?
+        set -e
+        if [ "$code" -ge 2 ]; then exit "$code"; fi
+        # state after any sync, as JSON: annotations and the problems output
+        node "$SIO" check --root . --json > "$T/check.json" || true
+        node -e '
+          const fs = require("fs");
+          const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          const level = process.argv[2] === "never" ? "warning" : "error";
+          const esc = (s, prop) => {
+            const t = String(s).replace(/%/g, "%25").replace(/\r/g, "%0D").replace(/\n/g, "%0A");
+            return prop ? t.replace(/:/g, "%3A").replace(/,/g, "%2C") : t;
+          };
+          for (const p of r.problems) console.log(`::${level} file=${esc(p.file, 1)}${p.line ? `,line=${p.line}` : ""},title=${esc(`sayitonce ${p.type}`, 1)}::${esc(p.message)}`);
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `problems=${r.problems.length}\n`);
+        ' "$T/check.json" "$SIO_FAIL_ON"
+        cat "$T/check.md" >> "$GITHUB_STEP_SUMMARY"
+    - name: Scan agent logs
+      id: logs
+      if: ${{ inputs.logs != '' }}
+      shell: bash
+      env:
+        SIO_LOGS: ${{ inputs.logs }}
+        SIO_HTML: ${{ inputs.html }}
+        NO_COLOR: '1'
+      run: |
+        SIO="$GITHUB_ACTION_PATH/bin/sayitonce.js"
+        T="$RUNNER_TEMP/sayitonce"
+        mkdir -p "$T"
+        # sayitonce expands a leading ~ itself, so ~/.claude/projects works on every runner
+        node "$SIO" "$SIO_LOGS" --since all --json --html "$SIO_HTML" --markdown "$T/scan.md" > "$T/scan.json"
+        cat "$T/scan.md"
+        { echo; cat "$T/scan.md"; } >> "$GITHUB_STEP_SUMMARY"
+        node -e '
+          const fs = require("fs");
+          const r = JSON.parse(fs.readFileSync(process.argv[1], "utf8"));
+          fs.appendFileSync(process.env.GITHUB_OUTPUT, `clusters=${r.clusters.length}\nreport=${require("path").resolve(process.argv[2])}\n`);
+        ' "$T/scan.json" "$SIO_HTML"
+    - name: Fail on problems
+      if: ${{ inputs.fail-on == 'problems' && steps.check.outputs.problems != '0' }}
+      shell: bash
+      env:
+        SIO_PROBLEMS: ${{ steps.check.outputs.problems }}
+      run: |
+        echo "::error::sayitonce found $SIO_PROBLEMS problem(s) in the agent rules files. See the job summary."
+        exit 1

@@ -5,11 +5,13 @@
 
 const MASK = '<redacted>';
 
+const URL_RULE = 2;
+const PROSE_RULE = 22;
 const RULES = [
   // PEM blocks
   [/-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----[\s\S]*?(?:-----END [A-Z0-9 ]*PRIVATE KEY-----|$)/g, '<redacted-key>'],
   [/-----BEGIN [A-Z0-9 ]+-----[\s\S]*?-----END [A-Z0-9 ]+-----/g, '<redacted-key>'],
-  // URL userinfo: scheme://user:pass@host
+  // URL userinfo: scheme://user:pass@host (index URL_RULE)
   [/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+(?::[^\s/@]*)?@/gi, `$1${MASK}@`],
   // key = value / key: value / export KEY=value for any name holding a secret word (keep the key, mask the value)
   [/(?<![\w.-])([A-Za-z_][A-Za-z0-9_.-]*)(["']?\s*[:=]\s*)(["']?)([^\s"',;]+)\3/g, (m, name, sepr, q, val) => (isSecretName(name) && !/^<redacted/.test(val) ? `${name}${sepr}${MASK}` : m)],
@@ -81,14 +83,63 @@ export function redact(text, opts = {}) {
   s = s.replace(/\b[A-Za-z]:[\\/]Users[\\/][^\\/\s"'`]+([\\/]|(?=[\s"'`)]|$))/gi, (m, sl) => (sl ? `~${sl}` : '~'));
   s = s.replace(/(?<![\w.~\/-])\/(?:Users|home)\/[^/\s"'`]+(\/|(?=[\s"'`)]|$))/g, (m, slash) => (slash ? '~/' : '~'));
   s = s.replace(/(?<![\w.~\/-])\/mnt\/[a-z]\/Users\/[^/\s"'`]+(\/|(?=[\s"'`)]|$))/gi, (m, slash) => (slash ? '~/' : '~'));
-  s = s.replace(LONG, (m) => {
-    if ((m.match(/\//g) || []).length > 2) return m;
-    if (!/[0-9]/.test(m) && !/[A-Z]/.test(m)) return m; // plain-words-with-dashes, keep
-    if (/[0-9]/.test(m) && /[0-9a-f]{32,}/i.test(m)) return MASK; // 32+ hex: api keys, SIDs, hashes
-    if (m.length < 40 && !(/[0-9]/.test(m) && /[A-Z]/.test(m) && /[a-z]/.test(m))) return m;
-    return MASK;
-  });
+  s = s.replace(LONG, (m) => (isOpaque(m) ? MASK : m));
   return s;
+}
+
+function isOpaque(m) {
+  if ((m.match(/\//g) || []).length > 2) return false;
+  if (!/[0-9]/.test(m) && !/[A-Z]/.test(m)) return false; // plain-words-with-dashes, keep
+  if (/[0-9]/.test(m) && /[0-9a-f]{32,}/i.test(m)) return true; // 32+ hex: api keys, SIDs, hashes
+  if (m.length < 40 && !(/[0-9]/.test(m) && /[A-Z]/.test(m) && /[a-z]/.test(m))) return false;
+  return true;
+}
+
+// Values that are references or examples, not secrets: $TOKEN, ${{ secrets.X }}, <your-key>, xxx, ...
+const PLACEHOLDER = /^(?:\$|<|\{\{|%|\*{3}|\.{3}|x{3,}|your[-_]|changeme|example|placeholder|dummy|redacted)/i;
+const ENV_REF = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+$/; // --token GITHUB_TOKEN names a variable, it is not one
+
+function removedPart(a, b) {
+  let p = 0;
+  while (p < a.length && p < b.length && a[p] === b[p]) p++;
+  let q = 0;
+  while (q < a.length - p && q < b.length - p && a[a.length - 1 - q] === b[b.length - 1 - q]) q++;
+  return a.slice(p, a.length - q);
+}
+
+/**
+ * What a line would lose to redaction, without the value itself: a sorted list of kinds
+ * ('secret', 'email', 'home path'). Stricter than redact() to keep rules files quiet:
+ * placeholders ($TOKEN, <key>), "the password file" prose, git@ / noreply addresses
+ * and pinned commit SHAs (uses: x@<sha>) are not reported.
+ */
+export function findSensitive(line, opts = {}) {
+  const s = stripControls(line);
+  const kinds = new Set();
+  RULES.forEach(([re, rep], i) => {
+    if (kinds.has('secret')) return;
+    s.replace(re, (...args) => {
+      const m = args[0];
+      const one = new RegExp(re.source, re.flags.replace('g', ''));
+      const after = typeof rep === 'function' ? rep(...args) : m.replace(one, rep);
+      if (after === m) return m;
+      const gone = removedPart(m, after).replace(/^["']|["']$/g, '');
+      if (!gone || PLACEHOLDER.test(gone) || ENV_REF.test(gone)) return m;
+      if (i === URL_RULE && !gone.includes(':')) return m; // ssh://git@host has no password
+      if (i === PROSE_RULE && !/\b(?:is|was)\s/i.test(m)) return m; // "the password file"
+      kinds.add('secret');
+      return m;
+    });
+  });
+  for (const m of s.matchAll(LONG)) {
+    const before = s[m.index - 1];
+    if (before === '@' && /^[0-9a-f]{40}$/i.test(m[0])) continue; // uses: owner/action@<commit sha>
+    if (isOpaque(m[0])) kinds.add('secret');
+  }
+  for (const m of s.matchAll(EMAIL)) if (!/^git@|noreply/i.test(m[0])) kinds.add('email');
+  const home = opts.home && opts.home.length > 1 && opts.home !== '/' ? opts.home.replace(/[\\/]+$/, '') : null;
+  if ((home && s.includes(home)) || /\b[A-Za-z]:[\\/]Users[\\/][^\\/\s"'`]+/i.test(s) || /(?<![\w.~\/-])\/(?:Users|home)\/[^/\s"'`]+/.test(s)) kinds.add('home path');
+  return [...kinds].sort();
 }
 
 export function truncate(text, max = 160) {

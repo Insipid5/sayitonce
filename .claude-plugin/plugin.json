@@ -1,6 +1,6 @@
 {
   "name": "sayitonce",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Mines your local Claude Code, Codex and Gemini CLI logs for corrections you keep repeating and writes them as CLAUDE.md / AGENTS.md rules. Local, deterministic, no LLM, nothing uploaded.",
   "author": {
     "name": "Insipid5",

@@ -128,7 +128,7 @@ export function unifiedDiff(a, b, fileA = 'a', fileB = 'b', context = 3) {
   return out.join('\n') + '\n';
 }
 
-function writeAtomic(file, content) {
+export function writeAtomic(file, content) {
   // write through a symlinked CLAUDE.md instead of replacing the link with a regular file
   try { file = realpathSync(file); } catch { /* new file */ }
   mkdirSync(dirname(file), { recursive: true });
