@@ -17,5 +17,9 @@
     "codex",
     "gemini-cli",
     "rules"
-  ]
+  ],
+  "displayName": "sayitonce",
+  "privacyPolicyUrl": "https://github.com/Insipid5/sayitonce#privacy",
+  "supportUrl": "https://github.com/Insipid5/sayitonce/issues",
+  "documentationUrl": "https://github.com/Insipid5/sayitonce#readme"
 }
