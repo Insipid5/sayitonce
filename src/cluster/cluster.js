@@ -24,6 +24,9 @@ function weightedJaccard(a, b) {
 }
 
 const LIGHT_VERBS = new Set(['use', 'make', 'do', 'get', 'keep', 'put', 'go', 'let', 'have', 'need', 'want', 'try', 'give', 'take']);
+// Generic nouns and pointers that say nothing about what the correction is: they never carry a merge alone.
+export const GENERIC = new Set(['file', 'one', 'other', 'else', 'wrong', 'code', 'change', 'part', 'bit', 'place', 'work', 'right', 'new', 'same', 'whole', 'rest']);
+const LOW = (t) => LIGHT_VERBS.has(t) || GENERIC.has(t);
 
 /** Token weights: idf, with the leading content tokens (verb + object of the instruction) at full weight. */
 export function tokenWeights(tokens, idf) {
@@ -52,9 +55,15 @@ function vetoed(a, b) {
   return false;
 }
 
-export function sim(a, b, idf) {
+export function sim(a, b, idf, gate = true) {
   prep(a, idf); prep(b, idf);
   if (vetoed(a, b)) return -Infinity;
+  if (gate) {
+    // two messages must share at least one informative token (not "not", a light verb or a generic noun) to merge
+    let informative = false;
+    if (a.tw && b.tw) for (const t of a.tw.keys()) if (t !== 'not' && !LOW(t) && b.tw.has(t)) { informative = true; break; }
+    if (a.tw && b.tw && !informative && !(a.ents.length && a.ents.some((e) => b.ents.includes(e)))) return CONFIG.SIM_W_POLARITY * (a.polarity === b.polarity ? 1 : 0);
+  }
   return CONFIG.SIM_W_TOKENS * weightedJaccard(a.tw, b.tw)
     + CONFIG.SIM_W_SHINGLES * jaccardSet(a.sh, b.sh)
     + CONFIG.SIM_W_POLARITY * (a.polarity === b.polarity ? 1 : 0);
@@ -185,11 +194,11 @@ function centroidMerge(groups, idf) {
   }
 }
 
-function avgSimToGroup(sig, group, idf) {
+function avgSimToGroup(sig, group, idf, gate = true) {
   let s = 0, n = 0;
   for (const g of group) {
     if (g === sig || g.type === 'cmd_failure') continue;
-    const v = sim(sig, g, idf);
+    const v = sim(sig, g, idf, gate);
     if (v === -Infinity) return -Infinity;
     s += v; n++;
   }
@@ -201,7 +210,7 @@ export function medoidOf(sigs, idf) {
   const pool = text.length ? text : sigs;
   let best = null, bv = -Infinity;
   for (const s of pool) {
-    const v = pool.length > 1 ? avgSimToGroup(s, pool, idf) : 1;
+    const v = pool.length > 1 ? avgSimToGroup(s, pool, idf, false) : 1;
     const vv = v === -Infinity ? -1e9 : v;
     if (vv > bv + 1e-12 || (Math.abs(vv - bv) <= 1e-12 && best && (s.quote.length < best.quote.length || (s.quote.length === best.quote.length && cmpSig(s, best) < 0)))) {
       bv = vv; best = s;

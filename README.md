@@ -61,7 +61,7 @@ Other output: `--html report.html` (single file, light and dark, copy buttons, s
 ## Privacy
 
 - No network code and no dependencies. A test fails the build if `src/` or `bin/` references `http`, `https`, `net`, `dgram`, `fetch(` or `child_process`.
-- Common key formats (OpenAI, GitHub, AWS, Stripe, Google, GitLab, npm, Slack), tokens, JWTs, passwords, emails and home paths are redacted before anything is printed, and rules are built from the redacted text. Terminal escape codes from logs are stripped. Redaction is heuristic: skim a report before you share it.
+- Common key formats (OpenAI, GitHub, AWS, Stripe, Google, GitLab, npm, Slack), any `NAME=value` whose name holds a secret word (`PGPASSWORD`, `DB_PASS`, `PRIVATE_KEY`, `*_TOKEN`, `*_SID`), secret CLI flags (`--password`, `--token`, `--api-key`, `mysql -p…`, `curl -u user:…`), long hex keys, JWTs, emails and home paths are redacted before anything is printed, and rules are built from the redacted text. Terminal escape codes from logs are stripped. IP addresses and internal host names are not masked. Redaction is heuristic: skim a report before you share it.
 - The HTML report is one file with zero external requests. The share card shows one rule, a count and a session total. No quotes, no project names.
 
 ## Accuracy
@@ -83,6 +83,7 @@ Both sets are synthetic: the messages were written by hand for this project, not
 - It sees what you typed in sessions that still exist on disk. Deleted or rotated logs are invisible.
 - A correction needs to show up in 2+ sessions to become a rule.
 - Rules are templated, not written by a model, so wording can be blunt. You review the diff.
+- Positive preferences need a cue to be noticed: "keep functions under 50 lines", "use British spelling in this repo" or anything with "every time" / "from now on" is picked up, but a bare "write tests first" or "we use British spelling" is not.
 
 ## Use it as a Claude Code plugin
 

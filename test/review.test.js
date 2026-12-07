@@ -13,6 +13,7 @@ import { buildBlock, upsertBlock, planApply, ruleLine } from '../src/apply.js';
 import { guardPattern, guardRules } from '../src/hooks.js';
 import { features } from '../src/cluster/normalize.js';
 import { renderTerminal } from '../src/report/terminal.js';
+import { escapeProjectDir } from '../src/parsers/claude.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const BIN = join(ROOT, 'bin', 'sayitonce.js');
@@ -21,7 +22,7 @@ const BIN = join(ROOT, 'bin', 'sayitonce.js');
 function corpus(messages, { sessions = 3, project } = {}) {
   const root = mkdtempSync(join(tmpdir(), 'sio-rev-'));
   const proj = project || mkdtempSync(join(tmpdir(), 'sio-proj-'));
-  const dir = join(root, 'claude', 'projects', proj.replace(/[\\/]/g, '-'));
+  const dir = join(root, 'claude', 'projects', escapeProjectDir(proj));
   mkdirSync(dir, { recursive: true });
   for (let s = 0; s < sessions; s++) {
     const lines = [];
@@ -192,7 +193,7 @@ test('rule quality gate', () => {
 test('Never/Always rules keep the original casing', () => {
   assert.equal(ruleFor(cl("don't edit src/components/UI/Button.tsx by hand")).rule, 'Never edit src/components/UI/Button.tsx by hand.');
   assert.equal(ruleFor(cl('Always call Jane Roe before deploying')).rule, 'Always call Jane Roe before deploying.');
-  assert.equal(ruleFor(cl('Stop adding comments to every function')).rule, 'Never add comments to every function.');
+  assert.equal(ruleFor(cl('Stop adding comments to every function')).rule, 'Do not add comments to every function.');
   assert.equal(ruleFor(cl('stop pinging the API in a loop')).rule, 'Never ping the API in a loop.');
 });
 

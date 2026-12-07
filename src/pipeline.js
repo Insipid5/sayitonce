@@ -249,7 +249,7 @@ export async function scan(opts = {}) {
   const lead = clusters.find((c) => !c.covered && !c.unfixed && !c.oneOff) || clusters.find((c) => !c.oneOff) || null;
   const headline = lead
     ? { text: `Your agent was told "${headlinePhrase(lead)}" ${lead.count} times across ${lead.sessions} sessions`, clusterId: lead.id }
-    : { text: sessList.length ? 'No repeated corrections found. Your agent is listening.' : 'No agent sessions found.', clusterId: null };
+    : { text: !sessList.length ? 'No agent sessions found.' : clusters.length ? `No rules to propose; ${clusters.length} repeated ${clusters.length === 1 ? 'fix needs' : 'fixes need'} your wording.` : 'No repeated corrections found. Your agent is listening.', clusterId: null };
 
   const projectsSeen = new Set(sessList.map((s) => s.project).filter(Boolean));
   for (const a of opts.agents && opts.agents.length ? opts.agents : []) if (!agentStats[a]) agentStats[a] = { sessions: 0, signals: 0 };

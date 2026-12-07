@@ -92,13 +92,15 @@ export function renderTerminal(report, opts = {}) {
       const q = (c.quotes || [])[0];
       out.push(`  ${dim(`${c.count}x`)} ${dim(`"${q ? q.text : c.rule}"`)} ${dim(`(${c.oneOffReason || 'one-off'})`)}`);
     }
+    out.push(dim('  If one is a real rule, say it as a rule in CLAUDE.md yourself.'));
     out.push('');
   }
 
   const more = clusters.filter((c) => !c.covered && !c.oneOff).length - shown.length;
   if (more > 0) out.push(dim(`+${more} more (use --top)`));
   for (const n of st.notes || []) out.push(dim(`note: ${n}`));
-  out.push(`Run: ${bold(report.demo ? 'npx sayitonce apply --demo' : 'npx sayitonce apply')}`);
+  const proposed = report.totals ? report.totals.rulesProposed : clusters.filter((c) => !c.covered && !c.unfixed && !c.oneOff).length;
+  if (proposed > 0) out.push(`Run: ${bold(report.demo ? 'npx sayitonce apply --demo' : 'npx sayitonce apply')}`);
   return out.join('\n') + '\n';
 }
 

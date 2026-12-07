@@ -134,6 +134,27 @@ export const VERB_BASE = {
   printing: 'print', logging: 'log', wrapping: 'wrap', catching: 'catch', swallowing: 'swallow', ignoring: 'ignore',
   apologizing: 'apologize', apologising: 'apologise', summarizing: 'summarize', summarising: 'summarise', explaining: 'explain',
   checking: 'check', sprinkling: 'sprinkle', stuffing: 'stuff', littering: 'litter',
+  // common e-drop and doubled-consonant verbs (no guessing outside this table)
+  giving: 'give', taking: 'take', pasting: 'paste', saving: 'save', hiding: 'hide', storing: 'store',
+  replacing: 'replace', including: 'include', assuming: 'assume', exposing: 'expose', caching: 'cache',
+  pinging: 'ping', telling: 'tell', showing: 'show', sending: 'send', returning: 'return', testing: 'test',
+  building: 'build', fetching: 'fetch', reading: 'read', loading: 'load', overwriting: 'overwrite',
+  copying: 'copy', duplicating: 'duplicate', inlining: 'inline', nesting: 'nest', declaring: 'declare',
+  defining: 'define', typing: 'type', casting: 'cast', converting: 'convert', translating: 'translate',
+  describing: 'describe', narrating: 'narrate', repeating: 'repeat', announcing: 'announce', asserting: 'assert',
+  emitting: 'emit', omitting: 'omit', submitting: 'submit', setting: 'set', getting: 'get', letting: 'let',
+  cutting: 'cut', shipping: 'ship', dropping: 'drop', stripping: 'strip', wiping: 'wipe', truncating: 'truncate',
+  breaking: 'break', choosing: 'choose', driving: 'drive', keeping: 'keep', doing: 'do', going: 'go', having: 'have',
+  being: 'be', seeing: 'see', bypassing: 'bypass', squashing: 'squash', amending: 'amend',
+  reverting: 'revert', stashing: 'stash', tagging: 'tag', pulling: 'pull', cloning: 'clone', downloading: 'download',
+  uploading: 'upload', sharing: 'share', posting: 'post', emailing: 'email', messaging: 'message', pinning: 'pin',
+  unpinning: 'unpin', vendoring: 'vendor', patching: 'patch', linting: 'lint', compiling: 'compile', bundling: 'bundle',
+  minifying: 'minify', scaffolding: 'scaffold', stubbing: 'stub', faking: 'fake', simplifying: 'simplify',
+  shortening: 'shorten', lengthening: 'lengthen', abbreviating: 'abbreviate', capitalizing: 'capitalize',
+  hallucinating: 'hallucinate', pretending: 'pretend', claiming: 'claim', promising: 'promise', planning: 'plan',
+  listing: 'list', quoting: 'quote', citing: 'cite', linking: 'link', retrying: 'retry', waiting: 'wait',
+  sleeping: 'sleep', polling: 'poll', looping: 'loop', spawning: 'spawn', killing: 'kill', reinstalling: 'reinstall',
+  uninstalling: 'uninstall', adjusting: 'adjust', tweaking: 'tweak', fixing: 'fix',
 };
 
 // Irregular stems for the light stemmer.
@@ -147,3 +168,12 @@ export const IRREGULAR = {
   making: 'make', makes: 'make', removing: 'remove', removed: 'remove', deleting: 'delete', deleted: 'delete',
   asks: 'ask', asked: 'ask', installing: 'install', installed: 'install', installs: 'install',
 };
+
+// Standing-instruction markers: the user is setting a rule for every future session, not fixing this one.
+export const STANDING = /\b(?:every (?:single )?time|each time|every session|always|from now on|going forward|in (?:the )?future|whenever|in this (?:repo|repository|project|codebase|monorepo))\b/i;
+// A limit with a unit: "under 100 characters", "at most 3 levels", "no more than 50 lines".
+export const LIMIT = /\b(?:under|below|within|at most|no more than|max(?:imum)?(?: of)?|fewer than|less than|shorter than|<=?)\s*\d+\s*(?:characters?|chars?|lines?|columns?|cols?|words?|levels?|params?|parameters?|arguments?|args?|items?)\b/i;
+// A sentence that starts with an imperative verb (positive instruction).
+export const IMPERATIVE = /^(?:(?:from now on|going forward|in (?:the )?future|always)[,\s]+)?(?:please\s+)?(?:keep|use|write|put|add|run|limit|wrap|prefer|format|name|ask|check|include|leave|place|sort|follow|stick|default|indent|end|start|commit|test|lint|document|cap|split|break|show|tell|give|explain|reply|answer|respond|stay|let)\b/i;
+// Phrases that mark a rule as standing but read badly inside the rule itself.
+export const STANDING_FILLER = /\s*\b(?:every (?:single )?time|each time|from now on|going forward|in (?:the )?future)\b,?/gi;

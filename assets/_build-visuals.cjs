@@ -60,13 +60,13 @@ pre{margin:0;padding:18px 22px;font-family:"JetBrains Mono",monospace;font-varia
 <div class="r"><div class="n">${head.count}<small>x</small></div><div class="u">${headRule}</div></div></body></html>`, 1600, 400, path.join(root, 'assets/banner.png'));
 
   // README hero: terminal + diff side by side
-  await snap(`<html><head><style>${BASE}${TCSS}body{width:1500px;height:630px;padding:50px 50px;display:flex;gap:26px;align-items:flex-start;background:radial-gradient(800px 400px at 0 0,rgba(61,220,151,.13),transparent 70%),#0B0D10}</style></head><body>${termDiv('npx sayitonce --demo', `<span class="prompt">$</span> npx sayitonce --demo\n${scan.join('\n')}`, 660, 530, 13)}${termDiv('npx sayitonce apply --demo', `<span class="prompt">$</span> npx sayitonce apply --demo\n${diffHtml.join('\n')}`, 700, 400, 12)}</body></html>`, 1500, 630, path.join(root, 'assets/hero.png'));
+  await snap(`<html><head><style>${BASE}${TCSS}body{width:1500px;height:630px;padding:50px 50px;display:flex;gap:26px;align-items:flex-start;background:radial-gradient(800px 400px at 0 0,rgba(61,220,151,.13),transparent 70%),#0B0D10}</style></head><body>${termDiv('npx sayitonce --demo --top 2', `<span class="prompt">$</span> npx sayitonce --demo --top 2\n${scan.join('\n')}`, 660, 530, 13)}${termDiv('npx sayitonce apply --demo', `<span class="prompt">$</span> npx sayitonce apply --demo\n${diffHtml.join('\n')}`, 700, 400, 12)}</body></html>`, 1500, 630, path.join(root, 'assets/hero.png'));
 
   // GIFs
   const W = 940, H = 640;
   const frameDir = fs.mkdtempSync(path.join(os.tmpdir(), 'siof-'));
   const page = await browser.newPage({ viewport: { width: W + 40, height: H + 40 }, deviceScaleFactor: 1 });
-  const cmd1 = 'npx sayitonce --demo', cmd2 = 'npx sayitonce apply --demo';
+  const cmd1 = 'npx sayitonce --demo --top 2', cmd2 = 'npx sayitonce apply --demo';
   const render = async (lines, typed, cursor, n) => {
     const body = `<span class="prompt">$</span> ${typed}${cursor ? '<span class="cur"></span>' : ''}${lines.length ? '\n' + lines.join('\n') : ''}`;
     await page.setContent(termPage(typed.startsWith('npx sayitonce a') ? cmd2 : cmd1, body, W, H, 13.5), { waitUntil: 'load' });

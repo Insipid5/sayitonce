@@ -129,6 +129,8 @@ export function unifiedDiff(a, b, fileA = 'a', fileB = 'b', context = 3) {
 }
 
 function writeAtomic(file, content) {
+  // write through a symlinked CLAUDE.md instead of replacing the link with a regular file
+  try { file = realpathSync(file); } catch { /* new file */ }
   mkdirSync(dirname(file), { recursive: true });
   const tmp = `${file}.sayitonce.tmp`;
   writeFileSync(tmp, content);
@@ -167,7 +169,9 @@ export function planApply(report, opts) {
     changes.push({ file, display: display(file), before, after, exists: existsSync(file) });
   };
   for (const name of targets) plan(join(projectDir, name), sel.project);
-  if (opts.global && home) plan(join(home, '.claude', 'CLAUDE.md'), sel.global);
+  // Claude Code reads its user-level CLAUDE.md from CLAUDE_CONFIG_DIR when that is set
+  const claudeDir = opts.claudeDir || process.env.CLAUDE_CONFIG_DIR || (home ? join(home, '.claude') : null);
+  if (opts.global && claudeDir) plan(join(claudeDir, 'CLAUDE.md'), sel.global);
   if (opts.hooks) {
     const rules = guardRules([...sel.project, ...sel.global]);
     if (rules.length) {

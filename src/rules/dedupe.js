@@ -18,7 +18,7 @@ export function stripBlock(text) {
 export function ruleFilesFor(projectDir, home) {
   const files = [];
   if (projectDir) for (const f of ['CLAUDE.md', 'AGENTS.md', join('.claude', 'CLAUDE.md'), 'CLAUDE.local.md']) files.push(join(projectDir, f));
-  if (home) files.push(join(home, '.claude', 'CLAUDE.md'));
+  if (home) files.push(join(process.env.CLAUDE_CONFIG_DIR || join(home, '.claude'), 'CLAUDE.md'));
   return files;
 }
 

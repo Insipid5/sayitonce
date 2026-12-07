@@ -30,7 +30,7 @@ test('command-only clusters', () => {
 });
 
 test('never / always / fallback templates', () => {
-  assert.equal(ruleFor(cl(['No, stop adding comments to every function'])).rule, 'Never add comments to every function.');
+  assert.equal(ruleFor(cl(['No, stop adding comments to every function'])).rule, 'Do not add comments to every function.');
   assert.equal(ruleFor(cl(["don't create summary markdown files, I never read them"])).rule, 'Never create summary markdown files.');
   assert.equal(ruleFor(cl(['always run the linter before you commit, because CI fails'])).rule, 'Always run the linter before you commit.');
   assert.equal(ruleFor(cl(['the header must stay sticky'])).rule, 'The header must stay sticky.');

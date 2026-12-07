@@ -11,8 +11,12 @@ const RULES = [
   [/-----BEGIN [A-Z0-9 ]+-----[\s\S]*?-----END [A-Z0-9 ]+-----/g, '<redacted-key>'],
   // URL userinfo: scheme://user:pass@host
   [/\b([a-z][a-z0-9+.-]*:\/\/)[^\s/@:]+(?::[^\s/@]*)?@/gi, `$1${MASK}@`],
-  // key = value / key: value (keep the key, mask the value)
-  [/\b((?:[A-Za-z0-9_-]*_)?(?:password|passwd|pwd|secret|token|api[_-]?key|access[_-]?key|client[_-]?secret)["']?\s*[:=]\s*)(["']?)[^\s"',;]+\2/gi, `$1${MASK}`],
+  // key = value / key: value / export KEY=value for any name holding a secret word (keep the key, mask the value)
+  [/(?<![\w.-])([A-Za-z_][A-Za-z0-9_.-]*)(["']?\s*[:=]\s*)(["']?)([^\s"',;]+)\3/g, (m, name, sepr, q, val) => (isSecretName(name) && !/^<redacted/.test(val) ? `${name}${sepr}${MASK}` : m)],
+  // CLI flags: --password x, --token=x, --api-key x; mysql -p<value>; curl -u user:<value>
+  [/(?<![\w-])(--(?:[a-z0-9]+-)*(?:password|passwd|pass|pwd|token|secret|api-?key|apikey|key|auth|credentials?)(?:=|\s+))(?!-)(["']?)[^\s"']+\2/gi, `$1${MASK}`],
+  [/(\b(?:mysql|mysqldump|mysqladmin|mysqlimport|mariadb|mariadb-dump)\b[^\n;|&]*?\s-p)(?![\s-])[^\s"']+/gi, `$1${MASK}`],
+  [/((?:^|\s)(?:-u|--user)\s+["']?[^\s:"'@]+:)(?!<redacted)[^\s"']+/g, `$1${MASK}`],
   // known token shapes
   [/\bsk-[A-Za-z0-9_-]{20,}/g, MASK],
   [/\bgh[pousr]_[A-Za-z0-9]{30,}/g, MASK],
@@ -21,6 +25,8 @@ const RULES = [
   [/\bxox[baprs]-[\w-]{10,}/g, MASK],
   [/\beyJ[\w-]+\.[\w-]+\.[\w-]+/g, MASK],
   [/\b(Bearer\s+)\S{16,}/gi, `$1${MASK}`],
+  [/\b(Basic\s+)[A-Za-z0-9+/=]{12,}/g, `$1${MASK}`],
+  [/\btok_[A-Za-z0-9]{6,}/g, MASK],
   [/\b[sr]k_(?:live|test)_[A-Za-z0-9]{8,}/g, MASK],
   [/\bAIza[0-9A-Za-z_-]{30,}/g, MASK],
   [/\bglpat-[A-Za-z0-9_-]{16,}/g, MASK],
@@ -30,6 +36,16 @@ const RULES = [
   // prose form: "the password hunter2", "password is hunter2"
   [/\b((?:password|passwd|passphrase)\s+(?:is\s+|was\s+)?)(?![<(])[^\s"',;]+/gi, `$1${MASK}`],
 ];
+
+// Name parts that mark a value as secret: PGPASSWORD, DB_PASS, PRIVATE_KEY, CREDENTIALS, AUTH_TOKEN, ACCOUNT_SID.
+const SECRET_PART = /^(?:pass|passwd|password|passphrase|pwd|pw|secret|secrets|token|tokens|key|keys|apikey|privatekey|accesskey|cred|creds|credential|credentials|auth|sid|pat)$/i;
+const SECRET_SUFFIX = /(?:pass|passwd|password|passphrase|pwd|secret|token|apikey|key|credentials?|auth|sid)$/;
+function isSecretName(name) {
+  const parts = String(name).split(/[_.-]+/).filter(Boolean);
+  if (parts.some((p) => SECRET_PART.test(p))) return true;
+  // glued env names such as PGPASSWORD or APIKEY count only in upper case, so "monkey" or "keyboard" stay
+  return parts.some((p) => /^[A-Z0-9]+$/.test(p) && /[A-Z]/.test(p) && SECRET_SUFFIX.test(p.toLowerCase()));
+}
 
 const EMAIL = /\b[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}\b/g;
 // Long opaque strings (api keys, hashes, base64 blobs): 40+ chars, or 32+ when mixed case with digits. Paths with many "/" are left alone.
@@ -61,12 +77,14 @@ export function redact(text, opts = {}) {
     const h = home.replace(/[\\/]+$/, '');
     s = s.replace(new RegExp(escapeRe(h) + '(?=[\\\\/]|$|[^\\w.-])', 'g'), '~');
   }
+  // Windows drive paths with either slash (C:\Users\x\ or C:/Users/x/), before the POSIX form
+  s = s.replace(/\b[A-Za-z]:[\\/]Users[\\/][^\\/\s"'`]+([\\/]|(?=[\s"'`)]|$))/gi, (m, sl) => (sl ? `~${sl}` : '~'));
   s = s.replace(/(?<![\w.~\/-])\/(?:Users|home)\/[^/\s"'`]+(\/|(?=[\s"'`)]|$))/g, (m, slash) => (slash ? '~/' : '~'));
-  s = s.replace(/\b[A-Za-z]:\\Users\\[^\\\s"'`]+(\\|(?=[\s"'`)]|$))/gi, (m, sl) => (sl ? '~\\' : '~'));
   s = s.replace(/(?<![\w.~\/-])\/mnt\/[a-z]\/Users\/[^/\s"'`]+(\/|(?=[\s"'`)]|$))/gi, (m, slash) => (slash ? '~/' : '~'));
   s = s.replace(LONG, (m) => {
     if ((m.match(/\//g) || []).length > 2) return m;
     if (!/[0-9]/.test(m) && !/[A-Z]/.test(m)) return m; // plain-words-with-dashes, keep
+    if (/[0-9]/.test(m) && /[0-9a-f]{32,}/i.test(m)) return MASK; // 32+ hex: api keys, SIDs, hashes
     if (m.length < 40 && !(/[0-9]/.test(m) && /[A-Z]/.test(m) && /[a-z]/.test(m))) return m;
     return MASK;
   });

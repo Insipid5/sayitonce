@@ -1,21 +1,25 @@
 // Turn a cluster into a one-line rule.
 import { CONFIG } from '../cluster/config.js';
 import { cleanText, stripFillers } from '../cluster/normalize.js';
-import { VERB_BASE, isCommandEntity, familyOf } from '../detect/lexicon.js';
+import { VERB_BASE, isCommandEntity, familyOf, STANDING, LIMIT, IMPERATIVE, STANDING_FILLER } from '../detect/lexicon.js';
 
 const TRIM_TAIL = /\s*(?:,|;|\s-\s|\s—\s|\bbecause\b|\bsince\b|\bas\b(?= (?:it|that|this|we|i)\b)|\bit is already\b|\bthat is\b|\bthe\b(?= user\b)).*$/i;
 
+/**
+ * Base form of a gerund from the known-verb table only. Returns null for a gerund
+ * that is not in the table (the caller keeps the user's own word), and the word
+ * itself (lower-cased) when it is not a gerund.
+ */
+const NOT_GERUND = new Set('string strings spring nothing anything something everything thing things during morning evening ceiling sibling wedding pudding'.split(' '));
 function baseVerb(w) {
   const l = String(w || '').toLowerCase();
   if (VERB_BASE[l]) return VERB_BASE[l];
-  // unknown gerund: "pinging" -> "ping", "chatting" -> "chat"
-  if (l.length > 5 && /ing$/.test(l) && /^[a-z]+$/.test(l)) {
-    let b = l.slice(0, -3);
-    if (/([b-df-hj-np-tv-z])\1$/.test(b) && !/(ll|ss|zz)$/.test(b)) b = b.slice(0, -1);
-    return b;
-  }
+  if (/^[a-z]{3,}ing$/.test(l) && !NOT_GERUND.has(l)) return null;
   return l;
 }
+
+// "everything", "every change", "all files": "Never add comments to everything" reads as an absolute; "Do not" reads right.
+const QUANTIFIED = /\b(?:everything|every|all|each)\b/i;
 
 function tidy(s) {
   return s.replace(/\s+/g, ' ').replace(/\s+([,.!?])/g, '$1').replace(/[\s.!?,;:]+$/, '').trim();
@@ -109,7 +113,7 @@ export function ruleFor(cluster, opts = {}) {
     if (rest) return { ...base, rule: clip(`Avoid ${properCase(backtickEntities(rest, ents))}.`), template: 'never', kind: 'never' };
   }
   if (m) {
-    let rest = m[1].replace(TRIM_TAIL, '');
+    let rest = m[1].replace(TRIM_TAIL, '').replace(STANDING_FILLER, '');
     // "don't forget to X" is a positive rule
     const fg = /^(?:ever\s+)?forget\s+to\s+(.+)$/i.exec(rest);
     if (fg) {
@@ -118,10 +122,14 @@ export function ruleFor(cluster, opts = {}) {
     }
     const words = rest.split(' ');
     if (words[0].toLowerCase() === 'ever') words.shift();
-    words[0] = baseVerb(words[0]);
+    const bv = baseVerb(words[0]);
+    // unknown gerund: keep the user's word ("Stop pasting …") rather than guess a stem
+    const lead = bv === null ? 'Stop' : QUANTIFIED.test(words.slice(1).join(' ')) ? 'Do not' : 'Never';
+    if (bv !== null) words[0] = bv;
+    else words[0] = words[0].toLowerCase();
     rest = tidy(words.join(' '));
     if (rest.split(' ').length >= 2 || ents.length) {
-      return { ...base, rule: clip(`Never ${properCase(backtickEntities(rest, ents))}.`), template: 'never', kind: 'never' };
+      return { ...base, rule: clip(`${lead} ${properCase(backtickEntities(rest, ents))}.`), template: 'never', kind: 'never' };
     }
   }
   m = /^(?:always|make sure (?:to|you)|remember to|you (?:need|have) to)\s+(.+)$/i.exec(core);
@@ -130,6 +138,12 @@ export function ruleFor(cluster, opts = {}) {
     if (/^[A-Z][a-z]+$/.test(words[0])) words[0] = words[0].toLowerCase();
     const rest = words.join(' ');
     if (words.length >= 2) return { ...base, rule: clip(`Always ${properCase(backtickEntities(rest, ents))}.`), template: 'always', kind: 'always' };
+  }
+  // positive standing preference: "keep lines under 100 characters", "use British spelling from now on"
+  if (IMPERATIVE.test(core) && (STANDING.test(core) || LIMIT.test(core)) && !QUESTION.test(core)) {
+    const words = tidy(core.replace(STANDING_FILLER, '').replace(/^[\s,]*(?:please\s+)?/i, '').replace(TRIM_TAIL, '').replace(/\balways\s+/i, '')).split(' ');
+    if (/^[A-Z][a-z]+$/.test(words[0])) words[0] = words[0].toLowerCase();
+    if (words.length >= 3) return { ...base, rule: clip(`Always ${properCase(backtickEntities(words.join(' '), ents))}.`), template: 'always', kind: 'always' };
   }
   if (avoid && !prefer) {
     return { ...base, rule: `Never use \`${avoid}\`.`, template: 'never', kind: 'never' };
@@ -148,8 +162,15 @@ export function ruleFor(cluster, opts = {}) {
 const BAD_START = new Set(`the a an this that these those it its my your our their his her them to with in on at for of from by and or but
 if when then is are was were be been am i you we they he she there here some any all no not so just also very what which who why how`.split(/\s+/));
 const BAD_END = new Set('the a an to with for of in on at by from and or but that this your my our their its is are was were be if when than as into onto'.split(' '));
-const VAGUE = new Set('do that this it again anymore ever so them those these thing things stuff like there here me you anything something nothing'.split(' '));
+const VAGUE = new Set('do that this it again anymore ever so them those these thing things stuff like there here me you anything something nothing else other'.split(' '));
 const QUESTION = /^(?:why|what|how|where|when|who|which|did you|do you|are you|is it|is that|is this|was it|can we|should we|should i|could we|have you|does it|does this)\b/i;
+const UNIT = /^\s*(?:characters?|chars?|lines?|columns?|cols?|spaces?|words?|%|percent|ms|milliseconds?|seconds?|secs?|minutes?|mins?|px|kb|mb|items?|levels?|params?|parameters?|arguments?|args?)\b/i;
+const POINTER_WORDS = 'one|ones|file|files|function|test|tests|line|lines|change|changes|pr|branch|commit|thing|method|class|component|folder|directory|step|part|bit|version';
+// "that file", "the other file", "this PR", "in the same function"
+const POINTER_NOUN = new RegExp(`\\b(?:that|this|these|those|the other|the same|the wrong)\\s+(?:${POINTER_WORDS})\\b`, 'i');
+// object is only "the file" / "that" / "it": "delete the file", "use that one", "run it"
+const POINTER_OBJ = new RegExp(`^\\S+\\s+(?:it|them|that|this|those|these|one|here|now|(?:that|this|these|those)\\s+(?:${POINTER_WORDS})|the\\s+(?:one|file|thing|change|pr))(?:\\s+(?:again|here|now|yet|either|anymore|please|today|by hand|until|before|without|unless)\\b.*)?$`, 'i');
+const POINTER_TAIL = /\s(?:it|that|this|them)$/i;
 const VERSIONED = /\b(?:node|python|java|go|ruby|php|es|ecmascript|port|version|v|ruby|rust|ubuntu|debian|java|jdk|react|vue|angular|next|php|swift|kotlin|scala|perl|lua|dotnet|net|ios|android|api)\s*$/i;
 
 /** Returns {ok: true} or {ok: false, reason}. */
@@ -158,7 +179,8 @@ export function ruleQuality(r, cluster = {}) {
   if (r.kind === 'freeform') return { ok: false, reason: 'does not read as a standing instruction' };
   if (r.core && QUESTION.test(r.core)) return { ok: false, reason: 'is a question' };
   const ents = [cluster.prefer, cluster.avoid].filter(Boolean);
-  const body = String(r.rule).replace(/^(?:Never|Always|Avoid)\s+/, '').replace(/[.…]+$/, '');
+  const lead = (/^(?:Never|Always|Avoid|Do not|Stop)\b/.exec(r.rule) || [''])[0];
+  const body = String(r.rule).slice(lead.length).trim().replace(/[.…]+$/, '');
   const plain = body.replace(/`[^`]*`/g, ' X ').replace(/\s+/g, ' ').trim();
   const words = plain.split(' ').filter(Boolean).map((w) => w.toLowerCase().replace(/[^\w'<>~-]/g, ''));
   if (!words.length) return { ok: false, reason: 'is a fragment' };
@@ -168,14 +190,22 @@ export function ruleQuality(r, cluster = {}) {
   if (BAD_END.has(words[words.length - 1])) return { ok: false, reason: 'is a fragment' };
   // specific numbers / ids: "42 not 40", "#123", "line 88", hashes, uuids
   for (const mm of plain.matchAll(/\b\d{2,}\b/g)) {
-    if (!VERSIONED.test(plain.slice(0, mm.index))) return { ok: false, reason: 'mentions a specific number' };
+    if (VERSIONED.test(plain.slice(0, mm.index))) continue;
+    if (UNIT.test(plain.slice(mm.index + mm[0].length))) continue; // "100 characters", "50 lines": a limit, not a value
+    return { ok: false, reason: 'mentions a specific number' };
   }
   if (/#\d+|\b(?:line|row|issue|ticket|pr|order|id)\s*#?\d+\b|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-/i.test(plain)) {
     return { ok: false, reason: 'mentions a specific id' };
   }
   if (/<redacted|<email>/.test(plain)) return { ok: false, reason: 'contains a redacted value' };
   // addressed at the task in hand rather than at every future session
-  if (/\b(?:give|show|tell|send|get|bring) me\b|\bfor now\b|\bright now\b|\bthis time\b|\b(?:yet|anymore) for\b/i.test(plain)) return { ok: false, reason: 'is about the current task' };
+  // "Never tell me what you are going to do" is a standing preference; "just give me a list" is a task request
+  const meTask = /\b(?:give|show|tell|send|get|bring) me\b/i.exec(plain);
+  if ((meTask && !(/^(?:Never|Do not|Stop)$/.test(lead) && meTask.index === 0)) || /\bfor now\b|\bright now\b|\bthis time\b|\b(?:yet|anymore) for\b/i.test(plain)) return { ok: false, reason: 'is about the current task' };
+  // points at something in that session: "that file", "this PR", "it yet", "until I confirm"
+  if (POINTER_NOUN.test(plain) || POINTER_TAIL.test(plain) || POINTER_OBJ.test(plain) || /\byet\b|\buntil (?:i|we)\b/i.test(plain)) {
+    return { ok: false, reason: 'points at something in that session' };
+  }
   return { ok: true };
 }
 

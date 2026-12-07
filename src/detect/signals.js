@@ -1,6 +1,6 @@
 // Detect correction signals in user messages and tool rejections.
 import { CONFIG } from '../cluster/config.js';
-import { ENTITY_RE_SRC, AMBIGUOUS, canonEntity, familyOf, findEntities, commandUses } from './lexicon.js';
+import { ENTITY_RE_SRC, AMBIGUOUS, canonEntity, familyOf, findEntities, commandUses, STANDING, LIMIT, IMPERATIVE } from './lexicon.js';
 import { cleanText, stripFillers, features } from '../cluster/normalize.js';
 
 const E = `((?<![\\w@/+-])(?:\`[^\`\\n]{1,30}\`|${ENTITY_RE_SRC})(?![\\w@/+-]))`;
@@ -176,6 +176,10 @@ export function scoreSentence(raw, ctx) {
   let restated = false;
   if (RESTATED.test(core) || RESTATED.test(clean)) { conf += CONFIG.W_RESTATED; restated = true; }
   if (ctx.rejection) { conf += CONFIG.W_REJECTION; cues.push('rejection'); }
+  // standing preference: an instruction with "every time", "from now on", "in this repo", or a limit with a unit
+  if ((STANDING.test(clean) || LIMIT.test(clean)) && (IMPERATIVE.test(core) || DONT_START.test(core) || cues.includes('dont')) && !/\?\s*$/.test(raw)) {
+    conf += CONFIG.W_STANDING; cues.push('standing');
+  }
   const ownCue = cues.length > 0;
 
   const f = features(cueFirst(raw));
