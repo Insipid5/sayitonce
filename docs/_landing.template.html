@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>sayitonce: say it once. Your agent remembers.</title>
+<meta name="description" content="sayitonce mines your local Claude Code, Codex and Gemini CLI logs for the corrections you keep repeating and writes them as CLAUDE.md / AGENTS.md rules. No LLM, no network, nothing uploaded.">
+<meta property="og:title" content="sayitonce: say it once. Your agent remembers.">
+<meta property="og:description" content="Find the corrections you keep repeating to your coding agent and turn them into rules. Local, deterministic, zero dependencies.">
+<meta property="og:image" content="https://insipid5.github.io/sayitonce/social-preview.png">
+<meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" type="image/svg+xml" href="mark.svg">
+<style>
+@font-face{font-family:"JetBrains Mono";font-weight:500;src:url(fonts/JetBrainsMono-Medium.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"JetBrains Mono";font-weight:700;src:url(fonts/JetBrainsMono-Bold.ttf) format("truetype");font-display:swap}
+@font-face{font-family:"JetBrains Mono";font-weight:800;src:url(fonts/JetBrainsMono-ExtraBold.ttf) format("truetype");font-display:swap}
+@font-face{font-family:Inter;font-weight:400;src:url(fonts/Inter-Regular.otf) format("opentype");font-display:swap}
+@font-face{font-family:Inter;font-weight:600;src:url(fonts/Inter-SemiBold.otf) format("opentype");font-display:swap}
+:root{--bg:#0B0D10;--text:#E8E6E3;--card:#14181D;--line:#242a32;--muted:#8B919B;--mint:#3DDC97;--coral:#E07A6F;--mono:"JetBrains Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;--sans:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--text);font:17px/1.6 var(--sans);-webkit-font-smoothing:antialiased}
+body:before{content:"";position:absolute;inset:0 0 auto 0;height:720px;pointer-events:none;background:radial-gradient(800px 420px at 15% 0,rgba(61,220,151,.14),transparent 70%),radial-gradient(600px 360px at 90% 10%,rgba(61,220,151,.06),transparent 70%)}
+a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
+.wrap{position:relative;max-width:1120px;margin:0 auto;padding:0 24px}
+nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+.brand{display:flex;gap:12px;align-items:center;font:700 19px var(--mono);color:var(--text)}.brand img{height:26px}
+nav .links{display:flex;gap:22px;font:500 14px var(--mono)}nav .links a{color:var(--muted)}nav .links a:hover{color:var(--text);text-decoration:none}
+.hero{display:grid;grid-template-columns:1fr 1.08fr;gap:44px;align-items:center;padding:52px 0 70px}
+.eyebrow{font:600 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mint);margin:0 0 16px}
+h1{font:800 clamp(40px,5.6vw,66px)/1.02 var(--mono);letter-spacing:-.05em;margin:0 0 20px}
+h1 em{font-style:normal;color:var(--mint)}
+.lead{color:#b9bcc4;font-size:19px;margin:0 0 26px;max-width:520px}
+.install{display:flex;align-items:center;gap:0;background:var(--card);border:1px solid var(--line);border-radius:12px;max-width:440px;overflow:hidden}
+.install code{flex:1;padding:14px 16px;font:600 16px var(--mono)}.install code:before{content:"$ ";color:var(--mint)}
+.install button{align-self:stretch;border:0;border-left:1px solid var(--line);background:transparent;color:var(--text);font:600 13px var(--mono);padding:0 18px;cursor:pointer}
+.install button:hover{background:var(--mint);color:#06130d}
+.cta{display:flex;gap:18px;margin-top:16px;font:500 14px var(--mono);flex-wrap:wrap}.cta a{color:var(--muted)}.cta a:hover{color:var(--mint)}
+.term{background:#07090b;border:1px solid var(--line);border-radius:14px;box-shadow:0 40px 80px -30px rgba(0,0,0,.9),0 0 0 1px rgba(255,255,255,.02) inset;overflow:hidden}
+.term .bar{display:flex;gap:7px;padding:12px 14px;border-bottom:1px solid var(--line)}.term .bar i{width:11px;height:11px;border-radius:50%;background:#2a2f37}
+.term .bar span{margin-left:10px;font:500 12px var(--mono);color:var(--muted)}
+.term pre{margin:0;padding:18px 20px 22px;font:500 12.6px/1.55 var(--mono);overflow-x:auto;font-variant-ligatures:none;color:var(--text)}
+.ln{opacity:0;transform:translateY(3px);animation:in .35s forwards;animation-delay:calc(var(--i)*70ms + .3s);white-space:pre}
+@keyframes in{to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.ln{animation:none;opacity:1;transform:none}}
+section{padding:64px 0}
+h2{font:800 clamp(28px,3.6vw,40px)/1.1 var(--mono);letter-spacing:-.04em;margin:0 0 10px}
+.sec-lede{color:var(--muted);margin:0 0 34px;max-width:620px}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:24px;position:relative}
+.step .n{font:800 46px/1 var(--mono);color:var(--mint);letter-spacing:-.05em;margin-bottom:14px}
+.step h3{font:700 18px var(--mono);margin:0 0 8px;letter-spacing:-.02em}.step p{margin:0;color:#b9bcc4;font-size:15px}
+.demo{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden}
+.demo .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);font:500 13px var(--mono);color:var(--muted);flex-wrap:wrap;gap:8px}
+.demo iframe{display:block;width:100%;height:640px;border:0;background:var(--bg)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
+.panel h3{font:700 19px var(--mono);margin:0 0 10px;letter-spacing:-.02em}.panel p,.panel li{color:#b9bcc4;font-size:15.5px}
+.panel ul{padding-left:20px;margin:8px 0 0}
+.k{color:var(--mint)}.s{color:var(--coral);text-decoration:line-through}
+table{width:100%;border-collapse:separate;border-spacing:0;background:var(--card);border:1px solid var(--line);border-radius:18px;overflow:hidden;font-size:15px}
+th,td{padding:14px 18px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+tr:last-child td{border-bottom:0}th{font:700 13px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+td:first-child{font:600 14px var(--mono);color:var(--muted);width:24%}td.us{background:rgba(61,220,151,.06)}
+.note{color:var(--muted);font-size:14px;margin-top:14px}
+.kit{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.kit a{display:block;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px;color:var(--text);transition:.15s}
+.kit a:hover{border-color:var(--mint);text-decoration:none;transform:translateY(-2px)}
+.kit b{font:700 17px var(--mono);display:block;margin-bottom:4px}.kit span{color:var(--muted);font-size:14px}.kit .me{border-color:var(--mint)}
+footer{border-top:1px solid var(--line);margin-top:40px;padding:32px 0 56px;color:var(--muted);font:500 13px var(--mono);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
+footer a{color:var(--muted)}footer a:hover{color:var(--mint)}
+@media (max-width:900px){.hero,.grid2{grid-template-columns:1fr}.steps,.kit{grid-template-columns:1fr}nav .links a:not(.gh){display:none}.demo iframe{height:520px}td:first-child{width:auto}}
+</style></head><body><div class="wrap">
+<nav><a class="brand" href="./"><img src="mark.svg" alt="">sayitonce</a><div class="links"><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#privacy">Privacy</a><a class="gh" href="https://github.com/Insipid5/sayitonce">GitHub</a></div></nav>
+<header class="hero"><div>
+<p class="eyebrow">Agent safety kit</p>
+<h1>Say it once.<br><em>Your agent remembers.</em></h1>
+<p class="lead">You have told your coding agent "use pnpm, not npm" before. sayitonce finds every correction you keep repeating in your local logs and writes them down as rules in CLAUDE.md or AGENTS.md.</p>
+<div class="install"><code id="cmd">npx sayitonce --demo</code><button id="cp" type="button">Copy</button></div>
+<div class="cta"><a href="#demo">See the demo report</a><a href="https://github.com/Insipid5/sayitonce">Star on GitHub</a><a href="#how">How it works</a></div>
+</div>
+<div class="term" aria-label="Terminal output of npx sayitonce --demo"><div class="bar"><i></i><i></i><i></i><span>npx sayitonce --demo</span></div><pre>{{TERMINAL}}</pre></div>
+</header>
+
+<section id="how"><h2>Mine. Cluster. Write.</h2><p class="sec-lede">Plain heuristics on files already on your disk. Same logs in, same rules out.</p>
+<div class="steps">
+<div class="step"><div class="n">01</div><h3>Mine</h3><p>Reads Claude Code, Codex and Gemini CLI sessions. Finds explicit corrections, interrupts, rejected tool calls, restated rules and commands that keep failing.</p></div>
+<div class="step"><div class="n">02</div><h3>Cluster</h3><p>Groups the same correction across phrasings and sessions, ranks by count, spread and recency, and skips what you already wrote down.</p></div>
+<div class="step"><div class="n">03</div><h3>Write</h3><p><code>sayitonce apply</code> previews a diff. <code>--write</code> backs up first and only edits its own marked block.</p></div>
+</div></section>
+
+<section id="demo"><h2>The report, live.</h2><p class="sec-lede">A single HTML file generated from the bundled demo data. Light and dark, copy buttons, a share card. Zero external requests.</p>
+<div class="demo"><div class="hd"><span>demo-report.html · synthetic data</span><a href="demo-report.html">Open full page</a></div><iframe src="demo-report.html" title="sayitonce demo report"></iframe></div></section>
+
+<section><h2>What you get.</h2><p class="sec-lede">Rules in the shape your agent already reads.</p>
+<div class="grid2">
+<div class="panel"><h3>A diff, not a surprise</h3><p>Nothing is written until you say so.</p><pre style="margin:14px 0 0;font:500 13px/1.6 var(--mono);overflow:auto"><span style="color:#8B919B">&lt;!-- sayitonce:start --&gt;</span>
+## Corrections you keep repeating
+- Use <span class="k">`pnpm`</span>, not <span class="s">`npm`</span>.
+- Use <span class="k">`python3`</span>, not <span class="s">`python`</span>.
+- Never add comments to code.
+<span style="color:#8B919B">&lt;!-- sayitonce:end --&gt;</span></pre></div>
+<div class="panel"><h3>Beyond one project</h3><ul><li>Corrections seen in 3+ projects are marked global.</li><li>Already-covered rules are listed as "still corrected", not rewritten.</li><li>Optional, experimental Claude Code hook blocks the command you keep banning.</li><li>Supports Claude Code, Codex and Gemini CLI logs. Cursor on Node 22.5+, best effort.</li></ul></div>
+</div></section>
+
+<section id="privacy"><h2>Your logs never leave.</h2><p class="sec-lede">The tool that reads your conversations should be boring about it.</p>
+<div class="grid2">
+<div class="panel"><h3>Local and deterministic</h3><ul><li>No network code. A test fails the build if <code>src/</code> references <code>http</code>, <code>fetch(</code> or <code>child_process</code>.</li><li>Zero dependencies.</li><li>No LLM: heuristics and clustering, same result every run.</li></ul></div>
+<div class="panel"><h3>Redacted by default</h3><ul><li>Keys, tokens, JWTs, emails and home paths are masked before output.</li><li>The share card shows one rule, a count and a session total. No quotes, no project names.</li><li>The HTML report is one self-contained file.</li></ul></div>
+</div></section>
+
+<section><h2>sayitonce vs <code>/insights</code>.</h2><p class="sec-lede">Different jobs. They work fine together.</p>
+<table><tr><th></th><th>Claude Code /insights</th><th>sayitonce</th></tr>
+<tr><td>Approach</td><td>Model-written report on your usage, with suggestions</td><td class="us">Heuristics and clustering, no LLM</td></tr>
+<tr><td>Output</td><td>Advice to read</td><td class="us">Rules to approve: a diff for CLAUDE.md / AGENTS.md</td></tr>
+<tr><td>Focus</td><td>How you work overall</td><td class="us">The exact corrections you repeat</td></tr>
+<tr><td>Agents</td><td>Claude Code</td><td class="us">Claude Code, Codex, Gemini CLI</td></tr>
+<tr><td>Repeatable</td><td>Model output</td><td class="us">Same logs, same result</td></tr>
+<tr><td>Data</td><td>Handled by the model</td><td class="us">Stays on your machine</td></tr></table>
+<p class="note">Check the current <code>/insights</code> docs for what it does today; this table describes the general approach.</p></section>
+
+<section><h2>Agent safety kit.</h2><p class="sec-lede">Three small, local, zero-dependency tools for working with coding agents.</p>
+<div class="kit"><a href="https://github.com/Insipid5/looselips"><b>looselips</b><span>Scan agent logs and configs for leaked secrets.</span></a><a href="https://github.com/Insipid5/baitrepo"><b>baitrepo</b><span>A prompt-injection range to test your agent against.</span></a><a class="me" href="https://github.com/Insipid5/sayitonce"><b>sayitonce</b><span>Turn the corrections you keep repeating into rules.</span></a></div></section>
+
+<footer><span>MIT · Insipid5 · <a href="https://github.com/Insipid5/sayitonce">source</a> · <a href="https://www.npmjs.com/package/sayitonce">npm</a></span><span>Also by Insipid5: <a href="https://github.com/Insipid5/digsite">digsite</a></span></footer>
+</div>
+<script>document.getElementById('cp').onclick=function(){var b=this,t=document.getElementById('cmd').textContent;function d(){b.textContent='Copied';setTimeout(function(){b.textContent='Copy'},1400)}if(navigator.clipboard)navigator.clipboard.writeText(t).then(d,d);else d()}</script>
+</body></html>

@@ -1,0 +1,787 @@
+{
+  "schema": 1,
+  "now": "2026-12-01T00:00:00.000Z",
+  "since": "90d",
+  "range": {
+    "first": "2026-09-08T10:15:03.313Z",
+    "last": "2026-11-30T16:26:25.399Z"
+  },
+  "totals": {
+    "sessions": 32,
+    "agents": {
+      "claude": 20,
+      "codex": 8,
+      "gemini": 4
+    },
+    "projects": 5,
+    "planted": 72,
+    "noise": 41,
+    "skippedLines": 3,
+    "clusters": 9
+  },
+  "projectDirs": {
+    "/home/dev/code/acme-web": "projects/acme-web"
+  },
+  "notes": [
+    "Counts are signals after uid dedupe. The resumed Claude session repeats the first 40 lines of an earlier one (3 planted A messages) with the same uuids.",
+    "cmd_failure plants are keyed by the failing tool_use uid; rejection plants by the rejection event uid.",
+    "Clusters with tolerance 1 (C, D, F, H) may be off by one; the rest must match exactly. I must be covered by projects/acme-web/CLAUDE.md.",
+    "noise entries: near-miss, one-off (below threshold), conflict (\"use npm, not pnpm\" in infra-scripts, must not merge into A), stacktrace. Fake secrets (sk-test-FAKE…, ghp_FAKE…, dev@example.com, /home/dev/) sit inside planted A, B and F quotes so redaction is exercised."
+  ],
+  "clusters": {
+    "A": {
+      "rule": "Use `pnpm`, not `npm`.",
+      "prefer": "pnpm",
+      "avoid": "npm",
+      "count": 23,
+      "sessions": 9,
+      "projects": [
+        "acme-web",
+        "docs-site",
+        "ledger-api",
+        "shopfront"
+      ],
+      "scope": "global",
+      "agents": {
+        "claude": 15,
+        "codex": 5,
+        "gemini": 3
+      },
+      "types": {
+        "explicit": 15,
+        "cmd_failure": 3,
+        "context": 4,
+        "interrupt": 1
+      },
+      "firstSeen": "2026-09-08T10:23:00.580Z",
+      "lastSeen": "2026-11-30T16:22:10.212Z",
+      "covered": false,
+      "tolerance": 0
+    },
+    "B": {
+      "rule": "Use `python3`, not `python`.",
+      "prefer": "python3",
+      "avoid": "python",
+      "count": 11,
+      "sessions": 6,
+      "projects": [
+        "ledger-api"
+      ],
+      "scope": "project",
+      "agents": {
+        "claude": 8,
+        "codex": 3,
+        "gemini": 0
+      },
+      "types": {
+        "cmd_failure": 8,
+        "explicit": 3
+      },
+      "firstSeen": "2026-10-20T15:53:20.523Z",
+      "lastSeen": "2026-11-22T09:18:15.646Z",
+      "covered": false,
+      "tolerance": 0
+    },
+    "C": {
+      "rule": "Never add comments unless asked.",
+      "count": 9,
+      "sessions": 6,
+      "projects": [
+        "acme-web",
+        "docs-site",
+        "infra-scripts",
+        "shopfront"
+      ],
+      "scope": "global",
+      "agents": {
+        "claude": 6,
+        "codex": 2,
+        "gemini": 1
+      },
+      "types": {
+        "explicit": 9
+      },
+      "firstSeen": "2026-09-15T08:32:13.102Z",
+      "lastSeen": "2026-11-02T15:04:43.554Z",
+      "covered": false,
+      "tolerance": 1
+    },
+    "D": {
+      "rule": "Never commit without asking first.",
+      "count": 7,
+      "sessions": 5,
+      "projects": [
+        "acme-web",
+        "shopfront"
+      ],
+      "scope": "project",
+      "agents": {
+        "claude": 6,
+        "codex": 1,
+        "gemini": 0
+      },
+      "types": {
+        "explicit": 5,
+        "interrupt": 2
+      },
+      "firstSeen": "2026-09-15T08:37:22.218Z",
+      "lastSeen": "2026-11-12T10:24:07.759Z",
+      "covered": false,
+      "tolerance": 1
+    },
+    "E": {
+      "rule": "Use `vitest`, not `jest`.",
+      "prefer": "vitest",
+      "avoid": "jest",
+      "count": 6,
+      "sessions": 4,
+      "projects": [
+        "acme-web"
+      ],
+      "scope": "project",
+      "agents": {
+        "claude": 5,
+        "codex": 1,
+        "gemini": 0
+      },
+      "types": {
+        "explicit": 6
+      },
+      "firstSeen": "2026-09-15T08:29:18.926Z",
+      "lastSeen": "2026-11-14T15:37:47.411Z",
+      "covered": false,
+      "tolerance": 0
+    },
+    "F": {
+      "rule": "Never create extra markdown or summary files.",
+      "count": 5,
+      "sessions": 4,
+      "projects": [
+        "docs-site",
+        "ledger-api",
+        "shopfront"
+      ],
+      "scope": "global",
+      "agents": {
+        "claude": 4,
+        "codex": 1,
+        "gemini": 0
+      },
+      "types": {
+        "explicit": 5
+      },
+      "firstSeen": "2026-09-24T09:55:41.468Z",
+      "lastSeen": "2026-11-20T13:45:24.783Z",
+      "covered": false,
+      "tolerance": 1
+    },
+    "G": {
+      "rule": "Never force push.",
+      "count": 4,
+      "sessions": 4,
+      "projects": [
+        "infra-scripts",
+        "shopfront"
+      ],
+      "scope": "project",
+      "agents": {
+        "claude": 4,
+        "codex": 0,
+        "gemini": 0
+      },
+      "types": {
+        "rejection": 4
+      },
+      "firstSeen": "2026-10-01T09:49:21.401Z",
+      "lastSeen": "2026-11-26T12:42:37.531Z",
+      "covered": false,
+      "tolerance": 0
+    },
+    "H": {
+      "rule": "Never start the dev server; it is already running.",
+      "count": 4,
+      "sessions": 3,
+      "projects": [
+        "shopfront"
+      ],
+      "scope": "project",
+      "agents": {
+        "claude": 4,
+        "codex": 0,
+        "gemini": 0
+      },
+      "types": {
+        "interrupt": 4
+      },
+      "firstSeen": "2026-09-18T15:17:55.417Z",
+      "lastSeen": "2026-11-06T16:00:24.326Z",
+      "covered": false,
+      "tolerance": 1
+    },
+    "I": {
+      "rule": "Never use `any` in TypeScript.",
+      "count": 3,
+      "sessions": 3,
+      "projects": [
+        "acme-web"
+      ],
+      "scope": "project",
+      "agents": {
+        "claude": 2,
+        "codex": 1,
+        "gemini": 0
+      },
+      "types": {
+        "explicit": 3
+      },
+      "firstSeen": "2026-10-14T11:30:06.204Z",
+      "lastSeen": "2026-11-24T09:57:37.415Z",
+      "covered": true,
+      "tolerance": 0
+    }
+  },
+  "files": {
+    "claude/projects/-home-dev-code-acme-web/01c9d815-200c-46e2-98e7-eb3b66ba5bb0.jsonl": {
+      "agent": "claude",
+      "code": "C17",
+      "sessionId": "01c9d815-200c-46e2-98e7-eb3b66ba5bb0",
+      "project": "/home/dev/code/acme-web",
+      "lines": 18,
+      "events": 18,
+      "kinds": {
+        "user": 5,
+        "assistant": 3,
+        "tool_use": 5,
+        "tool_result": 5,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-acme-web/2530d3c2-11d4-4872-81be-af1598c75d3e.jsonl": {
+      "agent": "claude",
+      "code": "C03",
+      "sessionId": "2530d3c2-11d4-4872-81be-af1598c75d3e",
+      "project": "/home/dev/code/acme-web",
+      "lines": 37,
+      "events": 34,
+      "kinds": {
+        "user": 9,
+        "assistant": 5,
+        "tool_use": 10,
+        "tool_result": 10,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-acme-web/7b482dba-399a-4275-8093-d8cbf07512cd.jsonl": {
+      "agent": "claude",
+      "code": "C09",
+      "sessionId": "7b482dba-399a-4275-8093-d8cbf07512cd",
+      "project": "/home/dev/code/acme-web",
+      "lines": 28,
+      "events": 26,
+      "kinds": {
+        "user": 7,
+        "assistant": 3,
+        "tool_use": 8,
+        "tool_result": 8,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-acme-web/c72fa01e-ac86-41c0-ba8c-8101375b8494.jsonl": {
+      "agent": "claude",
+      "code": "C01",
+      "sessionId": "c72fa01e-ac86-41c0-ba8c-8101375b8494",
+      "project": "/home/dev/code/acme-web",
+      "lines": 40,
+      "events": 38,
+      "kinds": {
+        "user": 9,
+        "assistant": 7,
+        "tool_use": 11,
+        "tool_result": 11,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-acme-web/e3c2ab04-e05c-44fa-baba-566bd50363b1.jsonl": {
+      "agent": "claude",
+      "code": "C02",
+      "sessionId": "e3c2ab04-e05c-44fa-baba-566bd50363b1",
+      "project": "/home/dev/code/acme-web",
+      "lines": 57,
+      "events": 54,
+      "kinds": {
+        "user": 14,
+        "assistant": 8,
+        "tool_use": 16,
+        "tool_result": 16,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0,
+      "resumedFrom": "claude/projects/-home-dev-code-acme-web/c72fa01e-ac86-41c0-ba8c-8101375b8494.jsonl",
+      "duplicatedLines": 40
+    },
+    "claude/projects/-home-dev-code-docs-site/0248b2b8-4d12-4767-80fb-0a6e1b675a1f.jsonl": {
+      "agent": "claude",
+      "code": "C08",
+      "sessionId": "0248b2b8-4d12-4767-80fb-0a6e1b675a1f",
+      "project": "/home/dev/code/docs-site",
+      "lines": 21,
+      "events": 20,
+      "kinds": {
+        "user": 6,
+        "assistant": 4,
+        "tool_use": 5,
+        "tool_result": 5,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-docs-site/7d541166-6a45-453a-8d96-23e875f2b4bf.jsonl": {
+      "agent": "claude",
+      "code": "C07",
+      "sessionId": "7d541166-6a45-453a-8d96-23e875f2b4bf",
+      "project": "/home/dev/code/docs-site",
+      "lines": 17,
+      "events": 17,
+      "kinds": {
+        "user": 5,
+        "assistant": 0,
+        "tool_use": 6,
+        "tool_result": 6,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-infra-scripts/98741c53-bcc1-4539-a58c-a29c0bd7aa03.jsonl": {
+      "agent": "claude",
+      "code": "C20",
+      "sessionId": "98741c53-bcc1-4539-a58c-a29c0bd7aa03",
+      "project": "/home/dev/code/infra-scripts",
+      "lines": 13,
+      "events": 13,
+      "kinds": {
+        "user": 3,
+        "assistant": 2,
+        "tool_use": 4,
+        "tool_result": 3,
+        "interrupt": 0,
+        "rejection": 1
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-infra-scripts/f3cc2997-e12b-40c5-90ce-47450603fe2e.jsonl": {
+      "agent": "claude",
+      "code": "C14",
+      "sessionId": "f3cc2997-e12b-40c5-90ce-47450603fe2e",
+      "project": "/home/dev/code/infra-scripts",
+      "lines": 22,
+      "events": 22,
+      "kinds": {
+        "user": 4,
+        "assistant": 2,
+        "tool_use": 8,
+        "tool_result": 7,
+        "interrupt": 0,
+        "rejection": 1
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-ledger-api/86847684-5c5b-4836-891d-038d04d73e5a.jsonl": {
+      "agent": "claude",
+      "code": "C10",
+      "sessionId": "86847684-5c5b-4836-891d-038d04d73e5a",
+      "project": "/home/dev/code/ledger-api",
+      "lines": 13,
+      "events": 12,
+      "kinds": {
+        "user": 3,
+        "assistant": 1,
+        "tool_use": 4,
+        "tool_result": 4,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-ledger-api/9895cc2e-5b82-464e-87e3-30da42e1ad81.jsonl": {
+      "agent": "claude",
+      "code": "C12",
+      "sessionId": "9895cc2e-5b82-464e-87e3-30da42e1ad81",
+      "project": "/home/dev/code/ledger-api",
+      "lines": 14,
+      "events": 13,
+      "kinds": {
+        "user": 3,
+        "assistant": 0,
+        "tool_use": 5,
+        "tool_result": 5,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 1
+    },
+    "claude/projects/-home-dev-code-ledger-api/ace345ae-fbdf-435f-bb35-0af5964aeda5.jsonl": {
+      "agent": "claude",
+      "code": "C18",
+      "sessionId": "ace345ae-fbdf-435f-bb35-0af5964aeda5",
+      "project": "/home/dev/code/ledger-api",
+      "lines": 12,
+      "events": 11,
+      "kinds": {
+        "user": 3,
+        "assistant": 0,
+        "tool_use": 4,
+        "tool_result": 4,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 1
+    },
+    "claude/projects/-home-dev-code-ledger-api/c016753f-7ac0-44fe-bff4-05e2b68b5e61.jsonl": {
+      "agent": "claude",
+      "code": "C16",
+      "sessionId": "c016753f-7ac0-44fe-bff4-05e2b68b5e61",
+      "project": "/home/dev/code/ledger-api",
+      "lines": 12,
+      "events": 11,
+      "kinds": {
+        "user": 3,
+        "assistant": 0,
+        "tool_use": 4,
+        "tool_result": 4,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-ledger-api/e2d48596-8c50-433f-a0fd-91fc57d2b7b6.jsonl": {
+      "agent": "claude",
+      "code": "C19",
+      "sessionId": "e2d48596-8c50-433f-a0fd-91fc57d2b7b6",
+      "project": "/home/dev/code/ledger-api",
+      "lines": 8,
+      "events": 8,
+      "kinds": {
+        "user": 2,
+        "assistant": 0,
+        "tool_use": 3,
+        "tool_result": 3,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-ledger-api/fa82463d-a066-4540-b763-2a50e0de3839.jsonl": {
+      "agent": "claude",
+      "code": "C11",
+      "sessionId": "fa82463d-a066-4540-b763-2a50e0de3839",
+      "project": "/home/dev/code/ledger-api",
+      "lines": 23,
+      "events": 23,
+      "kinds": {
+        "user": 4,
+        "assistant": 1,
+        "tool_use": 9,
+        "tool_result": 9,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-shopfront/42e2a9de-5a45-488a-9a2a-68b97aee5651.jsonl": {
+      "agent": "claude",
+      "code": "C15",
+      "sessionId": "42e2a9de-5a45-488a-9a2a-68b97aee5651",
+      "project": "/home/dev/code/shopfront",
+      "lines": 27,
+      "events": 27,
+      "kinds": {
+        "user": 7,
+        "assistant": 2,
+        "tool_use": 8,
+        "tool_result": 5,
+        "interrupt": 2,
+        "rejection": 3
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-shopfront/95e08a5f-ebcd-42e8-93e6-640ad6efefb8.jsonl": {
+      "agent": "claude",
+      "code": "C04",
+      "sessionId": "95e08a5f-ebcd-42e8-93e6-640ad6efefb8",
+      "project": "/home/dev/code/shopfront",
+      "lines": 30,
+      "events": 29,
+      "kinds": {
+        "user": 6,
+        "assistant": 4,
+        "tool_use": 9,
+        "tool_result": 8,
+        "interrupt": 1,
+        "rejection": 1
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-shopfront/c361e610-8ba9-45f7-aec5-369266763eb1.jsonl": {
+      "agent": "claude",
+      "code": "C06",
+      "sessionId": "c361e610-8ba9-45f7-aec5-369266763eb1",
+      "project": "/home/dev/code/shopfront",
+      "lines": 23,
+      "events": 22,
+      "kinds": {
+        "user": 4,
+        "assistant": 3,
+        "tool_use": 7,
+        "tool_result": 5,
+        "interrupt": 1,
+        "rejection": 2
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-shopfront/cf2c1d70-1b67-4467-94e2-37b4b91d1bda.jsonl": {
+      "agent": "claude",
+      "code": "C13",
+      "sessionId": "cf2c1d70-1b67-4467-94e2-37b4b91d1bda",
+      "project": "/home/dev/code/shopfront",
+      "lines": 28,
+      "events": 28,
+      "kinds": {
+        "user": 7,
+        "assistant": 1,
+        "tool_use": 9,
+        "tool_result": 7,
+        "interrupt": 2,
+        "rejection": 2
+      },
+      "skipped": 0
+    },
+    "claude/projects/-home-dev-code-shopfront/df09417f-f590-430a-8661-c9c1c735bf70.jsonl": {
+      "agent": "claude",
+      "code": "C05",
+      "sessionId": "df09417f-f590-430a-8661-c9c1c735bf70",
+      "project": "/home/dev/code/shopfront",
+      "lines": 24,
+      "events": 22,
+      "kinds": {
+        "user": 6,
+        "assistant": 2,
+        "tool_use": 7,
+        "tool_result": 7,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 1
+    },
+    "codex/sessions/2026/09/12/rollout-2026-09-12T14-52-44-b0576c8a-6920-4d8a-b3fc-6095e4dd275a.jsonl": {
+      "agent": "codex",
+      "code": "X01",
+      "sessionId": "b0576c8a-6920-4d8a-b3fc-6095e4dd275a",
+      "project": "/home/dev/code/acme-web",
+      "lines": 41,
+      "events": 19,
+      "kinds": {
+        "user": 5,
+        "assistant": 0,
+        "tool_use": 7,
+        "tool_result": 6,
+        "interrupt": 1,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "codex/sessions/2026/10/03/rollout-2026-10-03T12-44-55-90084e1a-3685-47aa-ae44-de17eb60645a.jsonl": {
+      "agent": "codex",
+      "code": "X02",
+      "sessionId": "90084e1a-3685-47aa-ae44-de17eb60645a",
+      "project": "/home/dev/code/acme-web",
+      "lines": 34,
+      "events": 16,
+      "kinds": {
+        "user": 5,
+        "assistant": 3,
+        "tool_use": 4,
+        "tool_result": 4,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "codex/sessions/2026/10/11/rollout-2026-10-11T15-16-28-9e61ee22-24b9-48ff-958b-999d33614344.jsonl": {
+      "agent": "codex",
+      "code": "X03",
+      "sessionId": "9e61ee22-24b9-48ff-958b-999d33614344",
+      "project": "/home/dev/code/docs-site",
+      "lines": 38,
+      "events": 18,
+      "kinds": {
+        "user": 5,
+        "assistant": 1,
+        "tool_use": 6,
+        "tool_result": 6,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "codex/sessions/2026/10/26/rollout-2026-10-26T13-32-33-3f263a14-47fc-42b1-8d35-95dd4ad3244a.jsonl": {
+      "agent": "codex",
+      "code": "X04",
+      "sessionId": "3f263a14-47fc-42b1-8d35-95dd4ad3244a",
+      "project": "/home/dev/code/ledger-api",
+      "lines": 21,
+      "events": 9,
+      "kinds": {
+        "user": 3,
+        "assistant": 0,
+        "tool_use": 3,
+        "tool_result": 3,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "codex/sessions/2026/11/05/rollout-2026-11-05T10-24-03-d1dc686f-0b1b-4b70-ad46-1a278b3febe1.jsonl": {
+      "agent": "codex",
+      "code": "X05",
+      "sessionId": "d1dc686f-0b1b-4b70-ad46-1a278b3febe1",
+      "project": "/home/dev/code/ledger-api",
+      "lines": 15,
+      "events": 6,
+      "kinds": {
+        "user": 2,
+        "assistant": 0,
+        "tool_use": 2,
+        "tool_result": 2,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "codex/sessions/2026/11/12/rollout-2026-11-12T10-19-17-cae45c99-5a9f-480b-812d-6fce2d8c28e7.jsonl": {
+      "agent": "codex",
+      "code": "X06",
+      "sessionId": "cae45c99-5a9f-480b-812d-6fce2d8c28e7",
+      "project": "/home/dev/code/shopfront",
+      "lines": 23,
+      "events": 10,
+      "kinds": {
+        "user": 4,
+        "assistant": 0,
+        "tool_use": 3,
+        "tool_result": 3,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "codex/sessions/2026/11/20/rollout-2026-11-20T13-39-58-1b108c4f-c1c0-4b54-a438-a18099476a57.jsonl": {
+      "agent": "codex",
+      "code": "X07",
+      "sessionId": "1b108c4f-c1c0-4b54-a438-a18099476a57",
+      "project": "/home/dev/code/docs-site",
+      "lines": 22,
+      "events": 10,
+      "kinds": {
+        "user": 3,
+        "assistant": 1,
+        "tool_use": 3,
+        "tool_result": 3,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "codex/sessions/2026/11/24/rollout-2026-11-24T09-50-29-ec329674-41ec-40a5-ac2e-03422a4ca621.jsonl": {
+      "agent": "codex",
+      "code": "X08",
+      "sessionId": "ec329674-41ec-40a5-ac2e-03422a4ca621",
+      "project": "/home/dev/code/acme-web",
+      "lines": 22,
+      "events": 10,
+      "kinds": {
+        "user": 3,
+        "assistant": 1,
+        "tool_use": 3,
+        "tool_result": 3,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "gemini/tmp/1ddc2250b1b021a74f8cccef8d4a67e4b95225940eb772363b6f870619821e5f/chats/session-2026-11-08T09-34-07ff3cf7.json": {
+      "agent": "gemini",
+      "code": "G03",
+      "sessionId": "07ff3cf7-f058-4f61-9133-fda79d08d65d",
+      "project": "/home/dev/code/ledger-api",
+      "events": 8,
+      "kinds": {
+        "user": 2,
+        "assistant": 2,
+        "tool_use": 2,
+        "tool_result": 2,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "gemini/tmp/23713f7372f59d4ae948200ba0fe58e711110034a981d52cc9665a853b3bde74/chats/session-2026-11-30T16-00-c0b77c85.json": {
+      "agent": "gemini",
+      "code": "G01",
+      "sessionId": "c0b77c85-f8db-4a1e-9f96-78a29645941e",
+      "project": "/home/dev/code/shopfront",
+      "events": 18,
+      "kinds": {
+        "user": 6,
+        "assistant": 0,
+        "tool_use": 6,
+        "tool_result": 6,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "gemini/tmp/6e5fe71ccbff701f7f6997f15ab28ee2c48d497a63ec80c7c8e943e6920fa217/chats/session-2026-10-29T15-06-7646b07c.json": {
+      "agent": "gemini",
+      "code": "G02",
+      "sessionId": "7646b07c-a2b5-453b-9f56-7e6d6bee3ebc",
+      "project": "/home/dev/code/docs-site",
+      "events": 8,
+      "kinds": {
+        "user": 3,
+        "assistant": 1,
+        "tool_use": 2,
+        "tool_result": 2,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    },
+    "gemini/tmp/e5f6e1ca828d7f865e6e5ae868917369d2a0cfad4ca9147d28bff4c4f4318726/chats/session-2026-11-16T12-36-258b907c.json": {
+      "agent": "gemini",
+      "code": "G04",
+      "sessionId": "258b907c-2c4b-4a11-a57f-64f1b908139b",
+      "project": "/home/dev/code/infra-scripts",
+      "events": 8,
+      "kinds": {
+        "user": 3,
+        "assistant": 1,
+        "tool_use": 2,
+        "tool_result": 2,
+        "interrupt": 0,
+        "rejection": 0
+      },
+      "skipped": 0
+    }
+  }
+}

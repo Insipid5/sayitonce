@@ -1,0 +1,118 @@
+{
+  "sessionId": "7646b07c-a2b5-453b-9f56-7e6d6bee3ebc",
+  "projectHash": "6e5fe71ccbff701f7f6997f15ab28ee2c48d497a63ec80c7c8e943e6920fa217",
+  "startTime": "2026-10-29T15:06:27.796Z",
+  "lastUpdated": "2026-10-29T15:15:34.301Z",
+  "messages": [
+    {
+      "id": "m001-7c05b5",
+      "timestamp": "2026-10-29T15:06:27.796Z",
+      "type": "user",
+      "content": "add a copy button to every code block"
+    },
+    {
+      "id": "m002-7ee7f1",
+      "timestamp": "2026-10-29T15:06:27.796Z",
+      "type": "info",
+      "content": "Loaded cached credentials."
+    },
+    {
+      "id": "m003-bf3824",
+      "timestamp": "2026-10-29T15:07:44.728Z",
+      "type": "gemini",
+      "content": "",
+      "thoughts": [],
+      "model": "gemini-2.5-pro",
+      "toolCalls": [
+        {
+          "id": "write_file-1793286464728-1e1d22ea",
+          "name": "write_file",
+          "args": {
+            "file_path": "/home/dev/code/docs-site/src/components/CopyButton.astro"
+          },
+          "result": [
+            {
+              "functionResponse": {
+                "id": "write_file-1793286464728-1e1d22ea",
+                "name": "write_file",
+                "response": {
+                  "output": "Successfully created and wrote to new file"
+                }
+              }
+            }
+          ],
+          "status": "success",
+          "timestamp": "2026-10-29T15:07:44.728Z",
+          "resultDisplay": "Successfully created and wrote to new file",
+          "displayName": "Edit",
+          "renderOutputAsMarkdown": true
+        }
+      ]
+    },
+    {
+      "id": "m004-899991",
+      "timestamp": "2026-10-29T15:08:50.790Z",
+      "type": "gemini",
+      "content": "Added CopyButton, with a comment on every line so it is easy to follow.",
+      "thoughts": [],
+      "tokens": {
+        "input": 2979,
+        "output": 137,
+        "cached": 0,
+        "thoughts": 3,
+        "tool": 0,
+        "total": 0
+      },
+      "model": "gemini-2.5-pro"
+    },
+    {
+      "id": "m005-5e4a7c",
+      "timestamp": "2026-10-29T15:11:56.944Z",
+      "type": "user",
+      "content": [
+        {
+          "text": "ffs, no more comments. I said this last week"
+        }
+      ]
+    },
+    {
+      "id": "m006-2c90e2",
+      "timestamp": "2026-10-29T15:12:53.470Z",
+      "type": "gemini",
+      "content": "",
+      "thoughts": [],
+      "model": "gemini-2.5-pro",
+      "toolCalls": [
+        {
+          "id": "replace-1793286773470-df075ba5",
+          "name": "replace",
+          "args": {
+            "file_path": "/home/dev/code/docs-site/src/components/CopyButton.astro"
+          },
+          "result": [
+            {
+              "functionResponse": {
+                "id": "replace-1793286773470-df075ba5",
+                "name": "replace",
+                "response": {
+                  "output": "Successfully modified file"
+                }
+              }
+            }
+          ],
+          "status": "success",
+          "timestamp": "2026-10-29T15:12:53.470Z",
+          "resultDisplay": "Successfully modified file",
+          "displayName": "Edit",
+          "renderOutputAsMarkdown": true
+        }
+      ]
+    },
+    {
+      "id": "m007-42fd5f",
+      "timestamp": "2026-10-29T15:15:34.301Z",
+      "type": "user",
+      "content": "no, it's correct"
+    }
+  ]
+}

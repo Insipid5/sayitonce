@@ -1,0 +1,30 @@
+{
+  "name": "sayitonce",
+  "version": "0.1.0",
+  "description": "Say it once. Your agent remembers. Mines your Claude Code, Codex and Gemini CLI logs for corrections you keep repeating and turns them into CLAUDE.md / AGENTS.md rules. Local, no LLM, zero dependencies.",
+  "keywords": ["claude-code", "codex", "gemini-cli", "claude-md", "agents-md", "ai-agents", "corrections", "cli", "developer-tools"],
+  "license": "MIT",
+  "author": "Insipid5",
+  "repository": "github:Insipid5/sayitonce",
+  "homepage": "https://insipid5.github.io/sayitonce/",
+  "bugs": "https://github.com/Insipid5/sayitonce/issues",
+  "type": "module",
+  "bin": {
+    "sayitonce": "bin/sayitonce.js"
+  },
+  "files": [
+    "bin",
+    "src",
+    "fixtures/demo",
+    "skills",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "test": "node --test",
+    "demo": "node bin/sayitonce.js --demo"
+  }
+}

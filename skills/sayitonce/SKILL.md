@@ -1,0 +1,36 @@
+---
+name: sayitonce
+description: Find the corrections the user keeps repeating to their coding agent and turn them into CLAUDE.md / AGENTS.md rules. Use when the user asks "what do I keep correcting", "update CLAUDE.md from my corrections", "stop repeating myself", "why do I keep telling you the same thing", or wants rules mined from their past Claude Code, Codex or Gemini CLI sessions.
+---
+
+# sayitonce
+
+sayitonce reads the user's local agent logs (Claude Code, Codex, Gemini CLI), clusters the corrections they repeat ("use pnpm, not npm", "stop adding comments") and proposes rules. It is local and deterministic: no LLM, no network, nothing uploaded.
+
+## Steps
+
+1. Scan this project and summarise. Run:
+
+   ```
+   npx sayitonce --json --project "$PWD"
+   ```
+
+   Read the JSON. Report the top clusters in plain language: the rule, how many times (`count`), across how many `sessions`, last seen, and whether it is `covered` (already in their rules but still corrected). Mention `unfixed` command failures separately. Do not print raw quotes unless the user asks; they are redacted but still the user's words.
+
+2. Show the dry run. Run:
+
+   ```
+   npx sayitonce apply
+   ```
+
+   This prints a diff and writes nothing. Show it to the user.
+
+3. Write only after the user confirms. Run `npx sayitonce apply --write`. It backs up the file to `<file>.sayitonce.bak` and only edits the block between the `sayitonce:start` / `sayitonce:end` markers. Add `--target agents` for AGENTS.md, `--global` for global rules in `~/.claude/CLAUDE.md`.
+
+4. The optional `--hooks` flag also writes a Claude Code PreToolUse guard that blocks the avoided command. It is opt-in and experimental. Do not add it unless the user asks.
+
+## Notes
+
+- If nothing is found, say so. Do not invent rules.
+- For a sample without touching the user's logs: `npx sayitonce --demo`.
+- To get a shareable page: `npx sayitonce --html report.html` (single file, no external requests).

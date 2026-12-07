@@ -1,0 +1,514 @@
+{
+  "schema": 1,
+  "tool": {
+    "name": "sayitonce",
+    "version": "0.1.0"
+  },
+  "generatedAt": "2026-12-01T00:00:00.000Z",
+  "demo": true,
+  "range": {
+    "since": "2026-09-02T00:00:00.000Z",
+    "until": "2026-12-01T00:00:00.000Z"
+  },
+  "stats": {
+    "sessions": 32,
+    "projects": 5,
+    "userMessages": 412,
+    "signals": 84,
+    "clusters": 9,
+    "agents": {
+      "claude": {
+        "sessions": 20,
+        "signals": 55
+      },
+      "codex": {
+        "sessions": 8,
+        "signals": 21
+      },
+      "gemini": {
+        "sessions": 4,
+        "signals": 8
+      }
+    },
+    "skipped": 3,
+    "notes": []
+  },
+  "headline": {
+    "text": "Your agent was told \"use pnpm, not npm\" 23 times across 9 sessions",
+    "clusterId": "c1"
+  },
+  "totals": {
+    "corrections": 72,
+    "rulesProposed": 8,
+    "alreadyCovered": 1
+  },
+  "clusters": [
+    {
+      "id": "c1",
+      "key": "swap:pnpm>npm",
+      "kind": "swap",
+      "rule": "Use `pnpm`, not `npm`.",
+      "template": "swap",
+      "prefer": "pnpm",
+      "avoid": "npm",
+      "count": 23,
+      "sessions": 9,
+      "projects": [
+        {
+          "name": "acme-web",
+          "path": "~/code/acme-web",
+          "count": 9
+        },
+        {
+          "name": "shopfront",
+          "path": "~/code/shopfront",
+          "count": 6
+        },
+        {
+          "name": "ledger-api",
+          "path": "~/code/ledger-api",
+          "count": 5
+        },
+        {
+          "name": "docs-site",
+          "path": "~/code/docs-site",
+          "count": 3
+        }
+      ],
+      "agents": {
+        "claude": 15,
+        "codex": 5,
+        "gemini": 3
+      },
+      "signalTypes": {
+        "explicit": 16,
+        "interrupt": 0,
+        "rejection": 0,
+        "restated": 4,
+        "cmd_failure": 3
+      },
+      "firstSeen": "2026-08-03T10:00:00.000Z",
+      "lastSeen": "2026-11-30T10:00:00.000Z",
+      "score": 69,
+      "scope": "global",
+      "covered": false,
+      "hookable": true,
+      "quotes": [
+        {
+          "text": "no, use pnpm not npm. i told you",
+          "ts": "2026-11-30T10:00:00.000Z",
+          "agent": "claude",
+          "project": "acme-web"
+        },
+        {
+          "text": "we use pnpm here",
+          "ts": "2026-11-12T10:00:00.000Z",
+          "agent": "codex",
+          "project": "shopfront"
+        },
+        {
+          "text": "ugh, npm again? this repo is pnpm only",
+          "ts": "2026-10-02T10:00:00.000Z",
+          "agent": "gemini",
+          "project": "docs-site"
+        }
+      ]
+    },
+    {
+      "id": "c2",
+      "key": "swap:python3>python",
+      "kind": "swap",
+      "rule": "Use `python3`, not `python`.",
+      "template": "swap",
+      "prefer": "python3",
+      "avoid": "python",
+      "count": 11,
+      "sessions": 6,
+      "projects": [
+        {
+          "name": "ledger-api",
+          "path": "~/code/ledger-api",
+          "count": 11
+        }
+      ],
+      "agents": {
+        "claude": 8,
+        "codex": 3
+      },
+      "signalTypes": {
+        "explicit": 3,
+        "interrupt": 0,
+        "rejection": 0,
+        "restated": 0,
+        "cmd_failure": 8
+      },
+      "firstSeen": "2026-08-11T10:00:00.000Z",
+      "lastSeen": "2026-11-22T10:00:00.000Z",
+      "score": 26.94,
+      "scope": "project",
+      "covered": false,
+      "hookable": true,
+      "quotes": [
+        {
+          "text": "python is not installed, use python3",
+          "ts": "2026-11-22T10:00:00.000Z",
+          "agent": "claude",
+          "project": "ledger-api"
+        },
+        {
+          "text": "python3 not python, how many times",
+          "ts": "2026-09-14T10:00:00.000Z",
+          "agent": "codex",
+          "project": "ledger-api"
+        }
+      ]
+    },
+    {
+      "id": "c3",
+      "key": "never:2",
+      "kind": "never",
+      "rule": "Never add comments to code.",
+      "template": "never",
+      "prefer": null,
+      "avoid": null,
+      "count": 9,
+      "sessions": 6,
+      "projects": [
+        {
+          "name": "acme-web",
+          "path": "~/code/acme-web",
+          "count": 3
+        },
+        {
+          "name": "shopfront",
+          "path": "~/code/shopfront",
+          "count": 3
+        },
+        {
+          "name": "docs-site",
+          "path": "~/code/docs-site",
+          "count": 2
+        },
+        {
+          "name": "ledger-api",
+          "path": "~/code/ledger-api",
+          "count": 1
+        }
+      ],
+      "agents": {
+        "claude": 6,
+        "codex": 2,
+        "gemini": 1
+      },
+      "signalTypes": {
+        "explicit": 7,
+        "interrupt": 1,
+        "rejection": 0,
+        "restated": 1,
+        "cmd_failure": 0
+      },
+      "firstSeen": "2026-08-19T10:00:00.000Z",
+      "lastSeen": "2026-11-27T10:00:00.000Z",
+      "score": 22.05,
+      "scope": "global",
+      "covered": false,
+      "hookable": false,
+      "quotes": [
+        {
+          "text": "stop adding comments everywhere, the code is obvious",
+          "ts": "2026-11-27T10:00:00.000Z",
+          "agent": "claude",
+          "project": "shopfront"
+        },
+        {
+          "text": "please no docstrings on every function",
+          "ts": "2026-10-20T10:00:00.000Z",
+          "agent": "codex",
+          "project": "acme-web"
+        }
+      ]
+    },
+    {
+      "id": "c4",
+      "key": "never:3",
+      "kind": "never",
+      "rule": "Never commit without asking.",
+      "template": "never",
+      "prefer": null,
+      "avoid": null,
+      "count": 7,
+      "sessions": 5,
+      "projects": [
+        {
+          "name": "shopfront",
+          "path": "~/code/shopfront",
+          "count": 4
+        },
+        {
+          "name": "infra-scripts",
+          "path": "~/code/infra-scripts",
+          "count": 3
+        }
+      ],
+      "agents": {
+        "claude": 5,
+        "codex": 2
+      },
+      "signalTypes": {
+        "explicit": 4,
+        "interrupt": 2,
+        "rejection": 1,
+        "restated": 0,
+        "cmd_failure": 0
+      },
+      "firstSeen": "2026-08-25T10:00:00.000Z",
+      "lastSeen": "2026-11-18T10:00:00.000Z",
+      "score": 15.65,
+      "scope": "project",
+      "covered": false,
+      "hookable": false,
+      "quotes": [
+        {
+          "text": "don't commit until I say so",
+          "ts": "2026-11-18T10:00:00.000Z",
+          "agent": "claude",
+          "project": "shopfront"
+        },
+        {
+          "text": "i did not ask you to commit that",
+          "ts": "2026-10-09T10:00:00.000Z",
+          "agent": "claude",
+          "project": "infra-scripts"
+        }
+      ]
+    },
+    {
+      "id": "c5",
+      "key": "swap:vitest>jest",
+      "kind": "swap",
+      "rule": "Use `vitest`, not `jest`.",
+      "template": "swap",
+      "prefer": "vitest",
+      "avoid": "jest",
+      "count": 6,
+      "sessions": 4,
+      "projects": [
+        {
+          "name": "acme-web",
+          "path": "~/code/acme-web",
+          "count": 6
+        }
+      ],
+      "agents": {
+        "claude": 5,
+        "gemini": 1
+      },
+      "signalTypes": {
+        "explicit": 5,
+        "interrupt": 0,
+        "rejection": 0,
+        "restated": 1,
+        "cmd_failure": 0
+      },
+      "firstSeen": "2026-09-02T10:00:00.000Z",
+      "lastSeen": "2026-11-08T10:00:00.000Z",
+      "score": 12,
+      "scope": "project",
+      "covered": false,
+      "hookable": false,
+      "quotes": [
+        {
+          "text": "vitest, not jest",
+          "ts": "2026-11-08T10:00:00.000Z",
+          "agent": "claude",
+          "project": "acme-web"
+        }
+      ]
+    },
+    {
+      "id": "c6",
+      "key": "never:5",
+      "kind": "never",
+      "rule": "Never create extra markdown or summary files.",
+      "template": "never",
+      "prefer": null,
+      "avoid": null,
+      "count": 5,
+      "sessions": 4,
+      "projects": [
+        {
+          "name": "docs-site",
+          "path": "~/code/docs-site",
+          "count": 2
+        },
+        {
+          "name": "acme-web",
+          "path": "~/code/acme-web",
+          "count": 2
+        },
+        {
+          "name": "shopfront",
+          "path": "~/code/shopfront",
+          "count": 1
+        }
+      ],
+      "agents": {
+        "claude": 4,
+        "codex": 1
+      },
+      "signalTypes": {
+        "explicit": 4,
+        "interrupt": 0,
+        "rejection": 0,
+        "restated": 1,
+        "cmd_failure": 0
+      },
+      "firstSeen": "2026-09-10T10:00:00.000Z",
+      "lastSeen": "2026-11-02T10:00:00.000Z",
+      "score": 10,
+      "scope": "global",
+      "covered": false,
+      "hookable": false,
+      "quotes": [
+        {
+          "text": "don't create a summary .md after every task",
+          "ts": "2026-11-02T10:00:00.000Z",
+          "agent": "claude",
+          "project": "docs-site"
+        }
+      ]
+    },
+    {
+      "id": "c7",
+      "key": "never:6",
+      "kind": "never",
+      "rule": "Never force-push.",
+      "template": "never",
+      "prefer": null,
+      "avoid": null,
+      "count": 4,
+      "sessions": 4,
+      "projects": [
+        {
+          "name": "shopfront",
+          "path": "~/code/shopfront",
+          "count": 3
+        },
+        {
+          "name": "infra-scripts",
+          "path": "~/code/infra-scripts",
+          "count": 1
+        }
+      ],
+      "agents": {
+        "claude": 4
+      },
+      "signalTypes": {
+        "explicit": 0,
+        "interrupt": 0,
+        "rejection": 4,
+        "restated": 0,
+        "cmd_failure": 0
+      },
+      "firstSeen": "2026-09-19T10:00:00.000Z",
+      "lastSeen": "2026-10-28T10:00:00.000Z",
+      "score": 8,
+      "scope": "project",
+      "covered": false,
+      "hookable": true,
+      "quotes": [
+        {
+          "text": "no force push to main, ever",
+          "ts": "2026-10-28T10:00:00.000Z",
+          "agent": "claude",
+          "project": "shopfront"
+        }
+      ]
+    },
+    {
+      "id": "c8",
+      "key": "never:7",
+      "kind": "never",
+      "rule": "Never start the dev server; it is already running.",
+      "template": "never",
+      "prefer": null,
+      "avoid": null,
+      "count": 4,
+      "sessions": 3,
+      "projects": [
+        {
+          "name": "shopfront",
+          "path": "~/code/shopfront",
+          "count": 4
+        }
+      ],
+      "agents": {
+        "claude": 4
+      },
+      "signalTypes": {
+        "explicit": 1,
+        "interrupt": 3,
+        "rejection": 0,
+        "restated": 0,
+        "cmd_failure": 0
+      },
+      "firstSeen": "2026-10-01T10:00:00.000Z",
+      "lastSeen": "2026-11-14T10:00:00.000Z",
+      "score": 6.93,
+      "scope": "project",
+      "covered": false,
+      "hookable": false,
+      "quotes": [
+        {
+          "text": "don't start the dev server, it's already running",
+          "ts": "2026-11-14T10:00:00.000Z",
+          "agent": "claude",
+          "project": "shopfront"
+        }
+      ]
+    },
+    {
+      "id": "c9",
+      "key": "never:8",
+      "kind": "never",
+      "rule": "Never use `any` in TypeScript.",
+      "template": "never",
+      "prefer": null,
+      "avoid": null,
+      "count": 3,
+      "sessions": 3,
+      "projects": [
+        {
+          "name": "acme-web",
+          "path": "~/code/acme-web",
+          "count": 3
+        }
+      ],
+      "agents": {
+        "claude": 3
+      },
+      "signalTypes": {
+        "explicit": 3,
+        "interrupt": 0,
+        "rejection": 0,
+        "restated": 0,
+        "cmd_failure": 0
+      },
+      "firstSeen": "2026-10-04T10:00:00.000Z",
+      "lastSeen": "2026-11-05T10:00:00.000Z",
+      "score": 5.2,
+      "scope": "project",
+      "covered": true,
+      "hookable": false,
+      "quotes": [
+        {
+          "text": "no any in typescript please",
+          "ts": "2026-11-05T10:00:00.000Z",
+          "agent": "claude",
+          "project": "acme-web"
+        }
+      ],
+      "coveredBy": "CLAUDE.md"
+    }
+  ]
+}

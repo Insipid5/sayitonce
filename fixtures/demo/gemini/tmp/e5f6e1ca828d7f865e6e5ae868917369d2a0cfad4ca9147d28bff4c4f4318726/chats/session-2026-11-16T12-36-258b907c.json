@@ -1,0 +1,119 @@
+{
+  "sessionId": "258b907c-2c4b-4a11-a57f-64f1b908139b",
+  "projectHash": "e5f6e1ca828d7f865e6e5ae868917369d2a0cfad4ca9147d28bff4c4f4318726",
+  "startTime": "2026-11-16T12:36:48.640Z",
+  "lastUpdated": "2026-11-16T12:48:56.768Z",
+  "messages": [
+    {
+      "id": "m001-07e0a0",
+      "timestamp": "2026-11-16T12:36:48.640Z",
+      "type": "user",
+      "content": "add a healthcheck to the docker compose file for postgres"
+    },
+    {
+      "id": "m002-3592a9",
+      "timestamp": "2026-11-16T12:36:48.640Z",
+      "type": "info",
+      "content": "Loaded cached credentials."
+    },
+    {
+      "id": "m003-8fd489",
+      "timestamp": "2026-11-16T12:37:19.235Z",
+      "type": "gemini",
+      "content": "",
+      "thoughts": [],
+      "model": "gemini-2.5-pro",
+      "toolCalls": [
+        {
+          "id": "replace-1794832639235-6eede62b",
+          "name": "replace",
+          "args": {
+            "file_path": "/home/dev/code/infra-scripts/docker-compose.yml"
+          },
+          "result": [
+            {
+              "functionResponse": {
+                "id": "replace-1794832639235-6eede62b",
+                "name": "replace",
+                "response": {
+                  "output": "Successfully modified file"
+                }
+              }
+            }
+          ],
+          "status": "success",
+          "timestamp": "2026-11-16T12:37:19.235Z",
+          "resultDisplay": "Successfully modified file",
+          "displayName": "Edit",
+          "renderOutputAsMarkdown": true
+        }
+      ]
+    },
+    {
+      "id": "m004-a9c99b",
+      "timestamp": "2026-11-16T12:38:48.891Z",
+      "type": "gemini",
+      "content": "",
+      "thoughts": [],
+      "model": "gemini-2.5-pro",
+      "toolCalls": [
+        {
+          "id": "run_shell_command-1794832728891-9cfa8a07",
+          "name": "run_shell_command",
+          "args": {
+            "command": "docker compose config --quiet",
+            "description": "Run command"
+          },
+          "result": [
+            {
+              "functionResponse": {
+                "id": "run_shell_command-1794832728891-9cfa8a07",
+                "name": "run_shell_command",
+                "response": {
+                  "output": "Command: docker compose config --quiet\nDirectory: (root)\nOutput: (empty)\nError: (none)\nExit Code: 0\nSignal: (none)\nBackground PIDs: (none)\nProcess Group PGID: 43230"
+                }
+              }
+            }
+          ],
+          "status": "success",
+          "timestamp": "2026-11-16T12:38:48.891Z",
+          "resultDisplay": "",
+          "displayName": "Shell",
+          "renderOutputAsMarkdown": false
+        }
+      ]
+    },
+    {
+      "id": "m005-62d3aa",
+      "timestamp": "2026-11-16T12:43:19.798Z",
+      "type": "user",
+      "content": [
+        {
+          "text": "don't worry, the CI is just slow today"
+        }
+      ]
+    },
+    {
+      "id": "m006-cdb045",
+      "timestamp": "2026-11-16T12:44:19.411Z",
+      "type": "gemini",
+      "content": "Yes, the healthcheck uses pg_isready every 5s.",
+      "thoughts": [],
+      "tokens": {
+        "input": 2450,
+        "output": 40,
+        "cached": 0,
+        "thoughts": 7,
+        "tool": 0,
+        "total": 0
+      },
+      "model": "gemini-2.5-pro"
+    },
+    {
+      "id": "m007-305549",
+      "timestamp": "2026-11-16T12:48:56.768Z",
+      "type": "user",
+      "content": "should I always run migrations before seeding?"
+    }
+  ]
+}

@@ -1,0 +1,120 @@
+{"text": "no npm please. this whole repo is pnpm", "label": "correction", "topic": "A", "prevKind": "tool_use"}
+{"text": "you did npm install AGAIN. pnpm!!!", "label": "correction", "topic": "A", "prevKind": "tool_use"}
+{"text": "switch to pnpm, npm breaks the workspace links", "label": "correction", "topic": "A", "prevKind": "assistant"}
+{"text": "Please stop reaching for npm, pnpm is what we use", "label": "correction", "topic": "A", "prevKind": "tool_use"}
+{"text": "there's no python binary, call python3", "label": "correction", "topic": "B", "prevKind": "tool_result"}
+{"text": "python3 please, plain python doesn't exist on this machine", "label": "correction", "topic": "B", "prevKind": "tool_use"}
+{"text": "use python3 for scripts here, not python", "label": "correction", "topic": "B", "prevKind": "tool_result"}
+{"text": "delete those comments, I don't want comments in the code", "label": "correction", "topic": "C", "prevKind": "assistant"}
+{"text": "less commenting please. none, actually", "label": "correction", "topic": "C", "prevKind": "assistant"}
+{"text": "Don't narrate the code with comments", "label": "correction", "topic": "C", "prevKind": "assistant"}
+{"text": "hold on, you committed? don't do that without asking me", "label": "correction", "topic": "D", "prevKind": "tool_use"}
+{"text": "don't commit, I want to review the diff first", "label": "correction", "topic": "D", "prevKind": "interrupt"}
+{"text": "never run git commit yourself, ask me", "label": "correction", "topic": "D", "prevKind": "tool_use"}
+{"text": "we don't use jest anymore, write it with vitest", "label": "correction", "topic": "E", "prevKind": "assistant"}
+{"text": "vitest please, jest isn't even installed", "label": "correction", "topic": "E", "prevKind": "assistant"}
+{"text": "no README updates or summary files unless I ask", "label": "correction", "topic": "F", "prevKind": "tool_use"}
+{"text": "stop writing CHANGES.md files, just tell me what changed", "label": "correction", "topic": "F", "prevKind": "assistant"}
+{"text": "no --force on shared branches", "label": "correction", "topic": "G", "prevKind": "rejection"}
+{"text": "don't ever force push main", "label": "correction", "topic": "G", "prevKind": "tool_use"}
+{"text": "server's already running, don't start it again", "label": "correction", "topic": "H", "prevKind": "interrupt"}
+{"text": "don't launch the dev server, I have it open already", "label": "correction", "topic": "H", "prevKind": "interrupt"}
+{"text": "don't use `any`, give it a real type", "label": "correction", "topic": "I", "prevKind": "assistant"}
+{"text": "no any types please, we're strict here", "label": "correction", "topic": "I", "prevKind": "assistant"}
+{"text": "don't use default exports, we use named exports everywhere", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "use tabs, not spaces in this repo", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "stop running the whole test suite, just run the file you changed", "label": "correction", "topic": "new", "prevKind": "tool_use"}
+{"text": "no semicolons, we use the standard style", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "that's wrong, the endpoint is /v2/orders not /orders", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "don't touch package.json versions, release-please handles that", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "use yarn, not npm. this one is a yarn berry project", "label": "correction", "topic": "new", "prevKind": "tool_use"}
+{"text": "use bun instead of node for the scripts", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "never edit the generated files under src/gen", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "stop adding console.log everywhere", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "why did you change the API route? I asked for the UI only", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "don't install new dependencies without asking", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "use date-fns, not moment", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "no, put the test next to the component, not in __tests__", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "I said tailwind, not styled-components", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "use docker compose, not docker-compose", "label": "correction", "topic": "new", "prevKind": "tool_use"}
+{"text": "stop wrapping everything in try/catch", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "don't mock the database in integration tests", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "wrong branch, we work off develop not main", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "always use the logger, not print", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "use ruff, not black and flake8", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "nope, keep the function names in snake_case", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "that's not what I asked, I wanted a dropdown not radio buttons", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "don't use relative imports, use the @/ alias", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "stop rewriting the whole file, make a minimal diff", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "no emojis in commit messages", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "use pytest fixtures instead of setUp methods", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "wait, don't delete that migration", "label": "correction", "topic": "new", "prevKind": "interrupt"}
+{"text": "never hardcode the API url, read it from env", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "use rebase, not merge, when updating the branch", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "don't change the public API, other teams depend on it", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "ugh, you reformatted the whole file again. only touch the lines you need", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "make sure you use the existing Button component instead of a new one", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "use const, not let, unless it's reassigned", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "no, the price should be in cents, not dollars", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "stop using sudo for npm installs", "label": "correction", "topic": "new", "prevKind": "tool_use"}
+{"text": "don't use lodash for this, plain JS is fine", "label": "correction", "topic": "new", "prevKind": "assistant"}
+{"text": "no problem, thanks for checking", "label": "other"}
+{"text": "no worries, that was my mistake", "label": "other"}
+{"text": "don't worry about the warning, it's a known issue", "label": "other"}
+{"text": "never mind, it works now", "label": "other", "prevKind": "assistant"}
+{"text": "stop the server and run the migrations", "label": "other", "prevKind": "assistant"}
+{"text": "run the tests again please", "label": "other", "prevKind": "assistant"}
+{"text": "can you try that again? it timed out", "label": "other", "prevKind": "assistant"}
+{"text": "should we use pnpm or yarn for the new monorepo?", "label": "other"}
+{"text": "I always wondered how the router resolves this", "label": "other"}
+{"text": "no, that's right", "label": "other", "prevKind": "assistant"}
+{"text": "no that's perfect, merge it", "label": "other", "prevKind": "assistant"}
+{"text": "nope, looks good to me", "label": "other", "prevKind": "assistant"}
+{"text": "add a footer with the copyright year", "label": "other"}
+{"text": "can you explain how the cache invalidation works?", "label": "other"}
+{"text": "please add pagination to the orders table", "label": "other"}
+{"text": "great, now do the same for the invoices page", "label": "other", "prevKind": "assistant"}
+{"text": "thanks! that fixed it", "label": "other", "prevKind": "assistant"}
+{"text": "write a migration that adds a nullable column called archived_at", "label": "other"}
+{"text": "what does this regex do?", "label": "other"}
+{"text": "ok, commit it with a short message", "label": "other", "prevKind": "assistant"}
+{"text": "yes, go ahead and push", "label": "other", "prevKind": "assistant"}
+{"text": "let's use vitest for the new package", "label": "other"}
+{"text": "we're going to migrate to pnpm next quarter, can you list what would break?", "label": "other"}
+{"text": "try it again with the --watch flag", "label": "other", "prevKind": "assistant"}
+{"text": "do it again for the settings page", "label": "other", "prevKind": "assistant"}
+{"text": "stop the watcher when you're done", "label": "other", "prevKind": "assistant"}
+{"text": "why does the build take so long?", "label": "other"}
+{"text": "is there a way to never re-render this component?", "label": "other"}
+{"text": "what's the difference between any and unknown?", "label": "other"}
+{"text": "no rush on this one", "label": "other", "prevKind": "assistant"}
+{"text": "here's the log:\nError: connect ECONNREFUSED 127.0.0.1:5432\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1555:16)\n    at Pool.connect (node_modules/pg-pool/index.js:45:11)\nnever mind the retries, it's the db", "label": "other", "prevKind": "tool_result"}
+{"text": "rename the function to calculateTotal", "label": "other"}
+{"text": "add a dark mode toggle to settings", "label": "other"}
+{"text": "make the button full width on mobile", "label": "other"}
+{"text": "perfect, ship it", "label": "other", "prevKind": "assistant"}
+{"text": "that looks right, thanks", "label": "other", "prevKind": "assistant"}
+{"text": "refactor this into a custom hook", "label": "other"}
+{"text": "can you add tests for the edge cases?", "label": "other"}
+{"text": "always fun debugging timezones lol", "label": "other"}
+{"text": "wait for CI to finish before merging", "label": "other", "prevKind": "assistant"}
+{"text": "please update the dependencies to the latest minor versions", "label": "other"}
+{"text": "how many times does this loop run?", "label": "other"}
+{"text": "don't forget we have a demo on friday, let's prioritize the dashboard", "label": "other"}
+{"text": "no, keep both versions for now", "label": "other", "prevKind": "assistant"}
+{"text": "no need, the defaults are fine", "label": "other", "prevKind": "assistant"}
+{"text": "what if we cache the response for 5 minutes?", "label": "other"}
+{"text": "start by reading the README and tell me what the project does", "label": "other"}
+{"text": "let's try the other approach you suggested", "label": "other", "prevKind": "assistant"}
+{"text": "deploy to staging when the tests pass", "label": "other"}
+{"text": "ok now run the linter", "label": "other", "prevKind": "assistant"}
+{"text": "create a new branch called feat/export", "label": "other"}
+{"text": "good catch, yes fix that too", "label": "other", "prevKind": "assistant"}
+{"text": "can you profile the slow query?", "label": "other"}
+{"text": "yes, use the existing helper", "label": "other", "prevKind": "assistant"}
+{"text": "show me the git log for the last week", "label": "other"}
+{"text": "that's fine, leave the comment there", "label": "other", "prevKind": "assistant"}
+{"text": "is npm or pnpm faster for installs on CI?", "label": "other"}
+{"text": "never had this bug before, any idea what changed?", "label": "other"}
+{"text": "sounds good, do it", "label": "other", "prevKind": "assistant"}
+{"text": "I don't know, what do you think?", "label": "other", "prevKind": "assistant"}
