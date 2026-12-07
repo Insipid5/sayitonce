@@ -38,7 +38,7 @@ test('key = value keeps the key and masks the value', () => {
 
 test('PEM blocks and URL userinfo', () => {
   const pem = '-----BEGIN RSA PRIVATE KEY-----\nMIIEpAIBAAKCAQEA\nabc\n-----END RSA PRIVATE KEY-----';
-  assert.equal(redact(`key:\n${pem}\nafter`), 'key:\n<redacted-key>\nafter');
+  assert.equal(redact(`key:\n${pem}\nafter`), 'key: <redacted-key> after'); // newlines become spaces
   assert.equal(redact('postgres://admin:pa55@db.internal:5432/app'), 'postgres://<redacted>@db.internal:5432/app');
   assert.ok(!redact('https://user:tok@github.com/x').includes('tok@'));
 });

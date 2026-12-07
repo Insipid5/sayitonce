@@ -116,7 +116,7 @@ function fallbackTerminal(report, { top = 10 } = {}) {
   const lines = [`sayitonce: ${report.stats.sessions} sessions, ${report.stats.projects} projects${report.demo ? ' [demo data]' : ''}`, ''];
   if (!report.clusters.length) lines.push('No repeated corrections found.');
   for (const c of report.clusters.slice(0, top)) {
-    lines.push(`${String(c.count).padStart(3)}x  ${c.sessions} sessions  ${c.rule}${c.covered ? '  (already in your rules)' : ''}`);
+    lines.push(`${String(c.count).padStart(3)}x  ${c.sessions} sessions  ${c.rule}${c.covered ? '  (already in your rules)' : ''}${c.oneOff ? '  (one-off fix, not a rule)' : ''}`);
     for (const q of c.quotes.slice(0, 2)) lines.push(`       "${q.text}"`);
   }
   lines.push('', 'Run: npx sayitonce apply');

@@ -3,15 +3,16 @@ import { readFileSync, existsSync } from 'node:fs';
 import { join, resolve, dirname, basename, sep } from 'node:path';
 import { homedir } from 'node:os';
 import { fileURLToPath } from 'node:url';
+import { createHash } from 'node:crypto';
 import { CONFIG } from './cluster/config.js';
 import { detectSession, userSentences } from './detect/signals.js';
 import { detectCommandFailures } from './detect/commands.js';
 import { buildIdf, clusterSignals, survives } from './cluster/cluster.js';
-import { ruleFor, headlinePhrase } from './rules/templates.js';
+import { ruleFor, ruleQuality, headlinePhrase } from './rules/templates.js';
 import { loadRules, coveredBy, ruleFilesFor } from './rules/dedupe.js';
 import { scopeOf, projectName } from './rules/scope.js';
 import { isCommandEntity } from './detect/lexicon.js';
-import { redact as redactText, redactQuote } from './redact.js';
+import { redact as redactText, redactQuote, stripControls } from './redact.js';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 export const ROOT = resolve(HERE, '..');
@@ -20,6 +21,15 @@ export const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8
 export const AGENTS = ['claude', 'codex', 'gemini', 'cursor'];
 
 /** "90d" | "12w" | "6m" | "all" -> ISO or null. Throws on bad input. */
+// Cluster keys built from message words could carry a password or a name; only
+// entity keys (swap/prefer/avoid) are shown as they are, the rest are hashed.
+function publicKey(k) {
+  if (/^(?:swap|prefer|avoid):/.test(k)) return stripControls(k);
+  const [base, n] = String(k).split('~');
+  const kind = (/^([a-z]+):/.exec(base) || [])[1] || 'key';
+  return `${kind}:${createHash('sha1').update(base).digest('hex').slice(0, 10)}${n ? '~' + n : ''}`;
+}
+
 export function parseSince(since, nowMs) {
   if (since == null || since === '') since = '90d';
   if (since === 'all') return null;
@@ -183,16 +193,19 @@ export async function scan(opts = {}) {
     return ruleCache.get(k);
   };
 
-  const R = (t) => (doRedact ? redactText(t, { home }) : String(t));
-  const RQ = (t) => (doRedact ? redactQuote(t, { home, max: CONFIG.QUOTE_MAX_CHARS }) : String(t).slice(0, CONFIG.QUOTE_MAX_CHARS));
+  const R = (t) => (doRedact ? redactText(t, { home }) : stripControls(t));
+  const RQ = (t) => (doRedact ? redactQuote(t, { home, max: CONFIG.QUOTE_MAX_CHARS }) : stripControls(t).slice(0, CONFIG.QUOTE_MAX_CHARS));
+  const PN = (p) => stripControls(projectName(p));
 
   const clusters = live.map((c) => {
     const m = /^swap:(.+)>(.+)$/.exec(c.key);
     const prefer = m ? m[1] : (/^prefer:(.+)$/.exec(c.key) || [])[1] || null;
     const avoid = m ? m[2] : (/^avoid:(.+)$/.exec(c.key) || [])[1] || null;
     const base = { ...c, prefer, avoid };
-    const r = ruleFor(base);
+    // redact the quote before the rule is built, and the rule again afterwards
+    const r = ruleFor(base, { redact: R });
     base.rule = R(r.rule);
+    const quality = ruleQuality({ ...r, rule: base.rule }, base);
     const sessionsSet = new Set(c.signals.map((s) => sessKey(s)));
     const ts = c.signals.map((s) => s.ts).filter(Boolean).sort();
     const firstSeen = ts[0] || null;
@@ -212,26 +225,28 @@ export async function scan(opts = {}) {
     const quoteSigs = [c.medoid, ...others].filter(Boolean).slice(0, 5);
     const hookable = !!(avoid && ((prefer && isCommandEntity(avoid)) || (!prefer && avoid === 'git push --force')));
     const out = {
-      id: '', key: c.key, kind: r.kind, rule: base.rule, template: r.template, prefer, avoid,
+      id: '', key: publicKey(c.key), kind: r.kind, rule: base.rule, template: r.template, prefer, avoid,
       count: c.signals.length, sessions: sessionsSet.size,
-      projects: projects.map((p) => ({ name: projectName(p.path), path: R(p.path || ''), count: p.count })),
+      projects: projects.map((p) => ({ name: PN(p.path), path: R(p.path || ''), count: p.count })),
       agents, signalTypes, firstSeen, lastSeen, score, scope, covered: !!cov,
     };
     if (cov) out.coveredBy = `${R(cov.file.startsWith(ROOT) ? cov.file.slice(ROOT.length + 1) : cov.file)}:${cov.line}`;
     if (r.unfixed) out.unfixed = true;
-    if (c.conflictsWith) out.conflictsWith = c.conflictsWith;
-    out.hookable = hookable;
-    out.quotes = quoteSigs.map((s) => ({ text: RQ(s.quote), ts: s.ts, agent: s.agent, project: projectName(s.project) }));
+    if (!quality.ok) { out.oneOff = true; out.oneOffReason = quality.reason; }
+    if (c.conflictsWith) out.conflictsWith = publicKey(c.conflictsWith);
+    out.hookable = hookable && !out.oneOff;
+    out.quotes = quoteSigs.map((s) => ({ text: RQ(s.quote), ts: s.ts, agent: s.agent, project: PN(s.project), ...(s.type === 'cmd_failure' ? { command: true } : {}) }));
     Object.defineProperty(out, '_signals', { value: c.signals, enumerable: false });
     return out;
   });
-  clusters.sort((a, b) => b.score - a.score || b.count - a.count || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+  // visible order: count, then sessions, then most recent; score stays in the JSON
+  clusters.sort((a, b) => b.count - a.count || b.sessions - a.sessions || (b.lastSeen || '').localeCompare(a.lastSeen || '') || b.score - a.score || (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
   clusters.forEach((c, i) => { c.id = `c${i + 1}`; });
   // conflictsWith -> cluster id
   const idByKey = new Map(clusters.map((c) => [c.key, c.id]));
   for (const c of clusters) if (c.conflictsWith) { const id = idByKey.get(c.conflictsWith); if (id) c.conflictsWith = id; else delete c.conflictsWith; }
 
-  const lead = clusters.find((c) => !c.covered && !c.unfixed) || clusters[0];
+  const lead = clusters.find((c) => !c.covered && !c.unfixed && !c.oneOff) || clusters.find((c) => !c.oneOff) || null;
   const headline = lead
     ? { text: `Your agent was told "${headlinePhrase(lead)}" ${lead.count} times across ${lead.sessions} sessions`, clusterId: lead.id }
     : { text: sessList.length ? 'No repeated corrections found. Your agent is listening.' : 'No agent sessions found.', clusterId: null };
@@ -254,7 +269,8 @@ export async function scan(opts = {}) {
     headline,
     totals: {
       corrections: clusters.reduce((a, c) => a + c.count, 0),
-      rulesProposed: clusters.filter((c) => !c.covered && !c.unfixed).length,
+      rulesProposed: clusters.filter((c) => !c.covered && !c.unfixed && !c.oneOff).length,
+      oneOffs: clusters.filter((c) => c.oneOff).length,
       alreadyCovered: clusters.filter((c) => c.covered).length,
     },
     clusters,

@@ -9,8 +9,10 @@ const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
 /** Regex source that matches the avoided program at command position. */
 export function guardPattern(avoid) {
-  if (avoid === 'git push --force') return String.raw`(^|[;&|(]\s*)git\s+push\b[^;&|]*\s(--force(?!-with-lease)|-f)(\s|$)`;
-  return String.raw`(^|[;&|(]\s*)(sudo\s+)?` + esc(avoid) + String.raw`(\s|$)`;
+  // command position: start, after ; & | ( or a shell keyword, optionally after VAR=x, env, time, sudo
+  const lead = String.raw`(^|[;&|(]\s*|\b(?:then|do|else|exec|env|time|nohup|sudo)\s+)(?:[A-Za-z_]\w*=\S*\s+)*`;
+  if (avoid === 'git push --force') return lead + String.raw`git\s+push\b[^;&|]*\s(--force(?!-with-lease)|-f)(\s|$)`;
+  return lead + String.raw`(sudo\s+)?` + esc(avoid) + String.raw`(\s|$)`;
 }
 
 /** Hook-able guard rules from report clusters. */
@@ -20,7 +22,7 @@ export function guardRules(clusters) {
   for (const c of clusters) {
     if (!c.hookable || !c.avoid || seen.has(c.avoid)) continue;
     seen.add(c.avoid);
-    const message = c.prefer ? `Use ${c.prefer}, not ${c.avoid} (sayitonce: you were corrected ${c.count}x).` : `${c.rule.replace(/`/g, '')} (sayitonce: you were corrected ${c.count}x).`;
+    const message = c.prefer ? `Use ${c.prefer}, not ${c.avoid} (sayitonce: you were corrected ${c.count}x).` : `${c.rule.replace(/`/g, '').replace(/[.\s]+$/, '')} (sayitonce: you were corrected ${c.count}x).`;
     out.push({ avoid: c.avoid, pattern: guardPattern(c.avoid), message });
   }
   return out;

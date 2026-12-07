@@ -39,7 +39,7 @@ export function tallySvg(n, { h = 36, ink = 'currentColor', accent = '#3DDC97', 
 }
 
 export function applicable(report) {
-  return (report.clusters || []).filter((c) => !c.covered && !c.unfixed);
+  return (report.clusters || []).filter((c) => !c.covered && !c.unfixed && !c.oneOff);
 }
 
 export function ruleLine(c) {

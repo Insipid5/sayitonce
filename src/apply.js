@@ -29,6 +29,7 @@ export function selectClusters(report, { projectPath, global = false, includeCov
   for (const c of report.clusters) {
     if (c.covered && !includeCovered) continue;
     if (c.unfixed && !includeUnfixed) continue;
+    if (c.oneOff) continue; // one-off fixes are reported, never written
     if (c.conflictsWith) {
       const o = byId.get(c.conflictsWith);
       if (o && (o.lastSeen || '') > (c.lastSeen || '')) continue;
@@ -39,8 +40,19 @@ export function selectClusters(report, { projectPath, global = false, includeCov
   return { project, global: globalOut };
 }
 
+/** Rule text safe to put inside the marked block: one line, no HTML comments, no markers. */
+export function safeRuleText(text) {
+  let t = String(text ?? '').replace(/[\r\n\t]+/g, ' ');
+  let prev;
+  do {
+    prev = t;
+    t = t.replace(/sayitonce\s*:\s*(?:start|end)/gi, 'sayitonce-marker').replace(/<!--|-->|--!>/g, ' ');
+  } while (t !== prev);
+  return t.replace(/\s+/g, ' ').trim();
+}
+
 export function ruleLine(c) {
-  return `- ${c.rule} <!-- ${c.count}x, ${c.sessions} sessions, last ${(c.lastSeen || '').slice(0, 10)} -->`;
+  return `- ${safeRuleText(c.rule)} <!-- ${c.count}x, ${c.sessions} sessions, last ${(c.lastSeen || '').slice(0, 10)} -->`;
 }
 
 export function buildBlock(clusters) {
@@ -178,7 +190,8 @@ export function planApply(report, opts) {
   if (opts.write) {
     for (const c of changes) {
       if (c.before === c.after) continue;
-      if (c.exists) { c.backup = `${c.file}.sayitonce.bak`; copyFileSync(c.file, c.backup); }
+      // keep the first backup: it holds the file as it was before sayitonce ever touched it
+      if (c.exists) { c.backup = `${c.file}.sayitonce.bak`; if (!existsSync(c.backup)) copyFileSync(c.file, c.backup); }
       writeAtomic(c.file, c.after);
       written = true;
     }

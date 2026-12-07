@@ -106,7 +106,7 @@ function spanSvg(c, range) {
 function clusterHtml(c, i, range, compact) {
   const agents = Object.entries(c.agents || {}).filter(([, n]) => n).map(([a, n]) => `<span class="tag">${esc(a)} ${n}</span>`).join(' ');
   const projs = (c.projects || []).slice(0, 4).map((p) => esc(p.name)).join(', ');
-  const quotes = compact ? '' : (c.quotes || []).slice(0, 5).map((q) => `<blockquote>${esc(q.text)}<i>${esc(fmtDate(q.ts, true))} · ${esc(q.agent)}${q.project ? ' · ' + esc(q.project) : ''}</i></blockquote>`).join('');
+  const quotes = compact ? '' : (c.quotes || []).slice(0, 5).map((q) => `<blockquote>${q.command ? '$ ' : ''}${esc(q.text)}<i>${esc(fmtDate(q.ts, true))} · ${esc(q.agent)}${q.project ? ' · ' + esc(q.project) : ''}</i></blockquote>`).join('');
   return `<article class="cluster" id="${esc(c.id)}">
 <div><div class="rank">#${i + 1}</div><div class="n">${esc(c.count)}<small>x</small></div>${compact ? '' : tallySvg(c.count, { h: 28, ink: 'currentColor', accent: 'var(--mint)', maxGroups: 5, sw: 3, label: false })}</div>
 <div><p class="rule">${ruleHtml(c)}</p>
@@ -119,8 +119,9 @@ ${compact ? '' : `<button class="copy" data-copy="${esc(c.rule)}" aria-label="Co
 export function renderHtml(report) {
   const st = report.stats || {};
   const clusters = report.clusters || [];
-  const head = report.headline?.clusterId ? clusters.find((c) => c.id === report.headline.clusterId) : clusters[0];
-  const live = clusters.filter((c) => !c.covered);
+  const head = report.headline?.clusterId ? clusters.find((c) => c.id === report.headline.clusterId) : clusters.find((c) => !c.oneOff);
+  const live = clusters.filter((c) => !c.covered && !c.oneOff);
+  const oneOffs = clusters.filter((c) => c.oneOff && !c.covered);
   const covered = clusters.filter((c) => c.covered);
   const agents = Object.keys(st.agents || {});
   const card = renderCard(report).replace('<svg ', '<svg class="sharecard" ');
@@ -142,9 +143,10 @@ export function renderHtml(report) {
 <header class="hero">${heroLeft}
 <div class="cardbox">${card}<div class="actions"><button class="primary" data-dl="png">Download card</button><button data-dl="svg">SVG</button><button data-copy="${esc(share)}">Copy share text</button></div></div></header>
 <div class="stats">${stat(st.sessions ?? 0, 'sessions scanned')}${stat(report.totals?.corrections ?? 0, 'corrections')}${stat(report.totals?.rulesProposed ?? applicable(report).length, 'rules proposed')}${stat(agents.length || 0, agents.length === 1 ? 'agent' : 'agents')}</div>
-<section><h2>Rules to write</h2><p class="lede">Ranked by how often, how widely and how recently you said them. Quotes are redacted and stay in this file.</p>
+<section><h2>Rules to write</h2><p class="lede">Ranked by how often you said them, then across how many sessions, then how recently. Quotes are redacted and stay in this file.</p>
 ${live.length ? live.map((c, i) => clusterHtml(c, i, range)).join('\n') : '<div class="empty">Nothing repeated enough to turn into a rule.</div>'}</section>
 ${live.length ? `<section><div class="rowbar"><div><h2>Copy all rules</h2><p class="lede" style="margin:0">Or run <code>npx sayitonce apply</code> to preview the diff. It writes nothing until you add <code>--write</code>.</p></div><button class="primary" data-copy-from="allrules">Copy all rules</button></div><pre class="block" id="allrules">${esc(block)}</pre></section>` : ''}
+${oneOffs.length ? `<section class="covered"><h2>One-off fixes, not rules</h2><p class="lede">Repeated, but they read as fixes for one task rather than standing instructions. <code>apply</code> never writes these; reword one yourself if it is a real rule.</p>${oneOffs.map((c, i) => clusterHtml({ ...c, rule: `${c.rule} (${c.oneOffReason || 'one-off'})` }, i, range, true)).join('\n')}</section>` : ''}
 ${covered.length ? `<section class="covered"><h2>Already in your rules</h2><p class="lede">You wrote these down, and your agent still got corrected.</p>${covered.map((c, i) => clusterHtml(c, i, range, true)).join('\n')}</section>` : ''}
 <footer><span><b>Generated locally.</b> Nothing left this machine.</span><span>sayitonce ${esc(report.tool?.version || '')} · ${esc(isoDay(report.generatedAt))}</span></footer>
 </div><script>${JS}</script></body></html>

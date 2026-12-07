@@ -1,6 +1,8 @@
 // Regenerates banner.png, social-preview.png, hero.png, hero.gif, terminal.gif.
 // Needs Playwright (chromium) and ffmpeg locally; neither is a project dependency.
-// Usage: node assets/_build-visuals.cjs [report.json] [applyDiffTextFile]
+// Usage: node assets/_build-visuals.cjs [report.json] [applyOutputFile]
+// Every line of terminal text shown comes from real CLI output: the report JSON from
+// `sayitonce --demo --json` and the plain-text output of `sayitonce apply --demo --no-color`.
 const fs = require('fs'), path = require('path'), os = require('os'), cp = require('child_process');
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '..');
@@ -18,7 +20,7 @@ const MARK = `<svg viewBox="0 0 54 36" fill="none" stroke-width="3.6" stroke-lin
 
   const scan = ansiToHtml(renderTerminal(report, { color: true, width: 76, top: 2 })).replace(/\n$/, '').split('\n');
   const block = rulesBlock(report).split('\n');
-  const diffLines = process.argv[3] ? fs.readFileSync(process.argv[3], 'utf8').split('\n') : ['--- CLAUDE.md', '+++ CLAUDE.md (sayitonce)', '@@ end of file @@', ...block.map((l) => '+' + l)];
+  const diffLines = process.argv[3] ? fs.readFileSync(process.argv[3], 'utf8').replace(/\n+$/, '').split('\n') : ['--- CLAUDE.md', '+++ CLAUDE.md (sayitonce)', '@@ end of file @@', ...block.map((l) => '+' + l)];
   const diffHtml = diffLines.map((l) => {
     const e = l.replace(/&/g, '&amp;').replace(/</g, '&lt;');
     if (/^\+\+\+|^---/.test(l)) return `<span style="opacity:.55">${e}</span>`;
@@ -47,22 +49,24 @@ pre{margin:0;padding:18px 22px;font-family:"JetBrains Mono",monospace;font-varia
   fs.copyFileSync(path.join(root, 'assets/social-preview.png'), path.join(root, 'docs/social-preview.png'));
 
   // banner (1600x400)
-  const head = (report.clusters || [])[0];
+  const head = (report.clusters || []).find((c) => c.id === report.headline?.clusterId) || (report.clusters || [])[0];
+  const escH = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
+  const headRule = head.kind === 'swap' ? `Use <span class="k">${escH(head.prefer)}</span>, not <span class="s">${escH(head.avoid)}</span>.` : escH(head.rule.replace(/`/g, ''));
   await snap(`<html><head><style>${BASE}body{width:1600px;height:400px;position:relative;overflow:hidden;background:radial-gradient(900px 420px at 8% 0,rgba(61,220,151,.18),transparent 70%),#0B0D10}
 .l{position:absolute;left:96px;top:70px}.l svg{height:64px}.l h1{font:800 76px/1 "JetBrains Mono";letter-spacing:-.05em;margin:26px 0 14px}.l h1 em{font-style:normal;color:#3DDC97}.l p{font:400 26px Inter;color:#9a9ea8;margin:0}
 .r{position:absolute;right:96px;top:70px;text-align:right}.r .n{font:800 190px/1 "JetBrains Mono";color:#3DDC97;letter-spacing:-.07em}.r .n small{font-size:92px;color:#E8E6E3;letter-spacing:0}
 .r .u{font:700 34px "JetBrains Mono";margin-top:6px}.k{color:#3DDC97}.s{color:#E07A6F;text-decoration:line-through}</style></head><body>
 <div class="l">${MARK}<h1>Say it once.<br><em>Your agent remembers.</em></h1><p>Turn the corrections you keep repeating into CLAUDE.md rules.</p></div>
-<div class="r"><div class="n">${head ? head.count : 23}<small>x</small></div><div class="u">Use <span class="k">pnpm</span>, not <span class="s">npm</span>.</div></div></body></html>`, 1600, 400, path.join(root, 'assets/banner.png'));
+<div class="r"><div class="n">${head.count}<small>x</small></div><div class="u">${headRule}</div></div></body></html>`, 1600, 400, path.join(root, 'assets/banner.png'));
 
   // README hero: terminal + diff side by side
-  await snap(`<html><head><style>${BASE}${TCSS}body{width:1500px;height:630px;padding:50px 50px;display:flex;gap:26px;align-items:flex-start;background:radial-gradient(800px 400px at 0 0,rgba(61,220,151,.13),transparent 70%),#0B0D10}</style></head><body>${termDiv('npx sayitonce --demo', `<span class="prompt">$</span> npx sayitonce --demo\n${scan.join('\n')}`, 660, 530, 13)}${termDiv('npx sayitonce apply', `<span class="prompt">$</span> npx sayitonce apply\n${diffHtml.join('\n')}\n\nRun again with --write`, 700, 400, 12)}</body></html>`, 1500, 630, path.join(root, 'assets/hero.png'));
+  await snap(`<html><head><style>${BASE}${TCSS}body{width:1500px;height:630px;padding:50px 50px;display:flex;gap:26px;align-items:flex-start;background:radial-gradient(800px 400px at 0 0,rgba(61,220,151,.13),transparent 70%),#0B0D10}</style></head><body>${termDiv('npx sayitonce --demo', `<span class="prompt">$</span> npx sayitonce --demo\n${scan.join('\n')}`, 660, 530, 13)}${termDiv('npx sayitonce apply --demo', `<span class="prompt">$</span> npx sayitonce apply --demo\n${diffHtml.join('\n')}`, 700, 400, 12)}</body></html>`, 1500, 630, path.join(root, 'assets/hero.png'));
 
   // GIFs
   const W = 940, H = 640;
   const frameDir = fs.mkdtempSync(path.join(os.tmpdir(), 'siof-'));
   const page = await browser.newPage({ viewport: { width: W + 40, height: H + 40 }, deviceScaleFactor: 1 });
-  const cmd1 = 'npx sayitonce --demo', cmd2 = 'npx sayitonce apply';
+  const cmd1 = 'npx sayitonce --demo', cmd2 = 'npx sayitonce apply --demo';
   const render = async (lines, typed, cursor, n) => {
     const body = `<span class="prompt">$</span> ${typed}${cursor ? '<span class="cur"></span>' : ''}${lines.length ? '\n' + lines.join('\n') : ''}`;
     await page.setContent(termPage(typed.startsWith('npx sayitonce a') ? cmd2 : cmd1, body, W, H, 13.5), { waitUntil: 'load' });
@@ -94,7 +98,7 @@ pre{margin:0;padding:18px 22px;font-family:"JetBrains Mono",monospace;font-varia
   seq.push(...typeSeq(cmd2).map((f) => ({ ...f, lines: [], typed: f.typed })));
   seq.push({ lines: [], typed: cmd2, cursor: false, hold: 4 });
   for (let i = 1; i <= diffHtml.length; i++) seq.push({ lines: diffHtml.slice(0, i), typed: cmd2, cursor: false, hold: 2 });
-  seq.push({ lines: [...diffHtml, '', 'Run again with --write'], typed: cmd2, cursor: false, hold: 40 });
+  seq.push({ lines: [...diffHtml], typed: cmd2, cursor: false, hold: 40 });
   await makeGif('hero.gif', seq);
   await browser.close();
 })();

@@ -27,14 +27,21 @@ const CONTRACTIONS = [
 
 const FILLER_RE = /^(?:(?:no+(?! more\b)|nope|nah|stop(?!\s+\w+ing\b)|wait|again|please|pls|ffs|ugh|ok(?:ay)?|hey|dude|man|seriously|come on|jeez|omg|argh|sigh|i told you(?: to)?|i said|i already said|i already told you(?: to)?|like i said|as i said|how many times(?: do i have to (?:say|tell you)(?: this)?)?)\b[\s,.!:;-]*)/i;
 
-/** Lowercase, NFKC, expand contractions, replace URLs/paths. */
-export function cleanText(text) {
-  let t = String(text || '').normalize('NFKC').replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"').toLowerCase();
-  t = t.replace(/https?:\/\/\S+/g, ' <path> ');
-  t = t.replace(/\b[\w.%+-]+@[\w-]+(?:\.[\w-]+)+\b/g, ' ');
-  t = t.replace(/\b[a-z_][a-z0-9_]*=\S+/g, ' ');
-  t = t.replace(/(?:~|\.{1,2})?(?:\/[\w.@-]+){2,}\/?/g, ' <path> ');
-  for (const [re, rep] of CONTRACTIONS) t = t.replace(re, rep);
+/**
+ * Lowercase, NFKC, expand contractions, replace URLs/paths.
+ * With {keepCase: true} (used for rule text) the original casing, paths and
+ * assignments are kept; only contractions and whitespace are normalised.
+ */
+export function cleanText(text, opts = {}) {
+  let t = String(text || '').normalize('NFKC').replace(/[‘’ʼ]/g, "'").replace(/[“”]/g, '"');
+  if (!opts.keepCase) {
+    t = t.toLowerCase();
+    t = t.replace(/https?:\/\/\S+/g, ' <path> ');
+    t = t.replace(/\b[\w.%+-]+@[\w-]+(?:\.[\w-]+)+\b/g, ' ');
+    t = t.replace(/\b[a-z_][a-z0-9_]*=\S+/g, ' ');
+    t = t.replace(/(?:~|\.{1,2})?(?:\/[\w.@-]+){2,}\/?/g, ' <path> ');
+  }
+  for (const [re, rep] of CONTRACTIONS) t = t.replace(new RegExp(re.source, 'gi'), rep);
   return t.replace(/\s+/g, ' ').trim();
 }
 
@@ -44,7 +51,7 @@ export function stripFillers(t, { keepStop = false } = {}) {
   let s = t.trim();
   do {
     prev = s;
-    if (keepStop && /^(stop|quit)\s+\w+ing\b/.test(s)) break;
+    if (keepStop && /^(stop|quit)\s+\w+ing\b/i.test(s)) break;
     s = s.replace(FILLER_RE, '').trim();
   } while (s !== prev && s.length);
   return s;

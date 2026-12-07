@@ -61,7 +61,7 @@ Other output: `--html report.html` (single file, light and dark, copy buttons, s
 ## Privacy
 
 - No network code and no dependencies. A test fails the build if `src/` or `bin/` references `http`, `https`, `net`, `dgram`, `fetch(` or `child_process`.
-- Keys, tokens, JWTs, emails and home paths are redacted before anything is printed. Redaction is heuristic: skim a report before you share it.
+- Common key formats (OpenAI, GitHub, AWS, Stripe, Google, GitLab, npm, Slack), tokens, JWTs, passwords, emails and home paths are redacted before anything is printed, and rules are built from the redacted text. Terminal escape codes from logs are stripped. Redaction is heuristic: skim a report before you share it.
 - The HTML report is one file with zero external requests. The share card shows one rule, a count and a session total. No quotes, no project names.
 
 ## Accuracy
@@ -71,9 +71,11 @@ Measured by the test suite (`npm test`), not estimated. Details in [.forge/accur
 | Set | What it checks | Result |
 |---|---|---|
 | Demo corpus (synthetic, 32 sessions, thresholds tuned here) | planted corrections land in the right cluster | precision 1.00, recall 0.99, 9 of 9 clusters found |
-| Held-out set (120 messages, labelled before the rules were seen, never tuned on) | "is this message a correction?" | precision 0.90, recall 0.85 |
+| Held-out set (120 synthetic messages, written and labelled before the rules existed, never tuned on) | "is this message a correction?" | precision 0.90, recall 0.85 |
 
-The demo corpus is synthetic. Real logs vary, so read the diff before you write it.
+Both sets are synthetic: the messages were written by hand for this project, not taken from real users. Real logs vary, so read the diff before you write it.
+
+**Tested on real logs?** Only a little so far. We ran it on 34 public Claude Code session files from 7 public repos (24 distinct sessions, 113 user messages): no crashes, and no rules proposed, because none of those people repeated a correction across sessions in the files we had. That shows it stays quiet on ordinary history; it does not yet show how good the rules are on months of real use. Messages that repeat but read as one-off fixes ("the total should be 42", "why did you do that?") are listed separately and never written by `apply`. If you run it on your own history, an issue with your counts (no quotes needed) helps a lot.
 
 ## Limitations
 

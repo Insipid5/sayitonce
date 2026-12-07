@@ -3,10 +3,18 @@ import { CONFIG } from '../cluster/config.js';
 import { cleanText, stripFillers } from '../cluster/normalize.js';
 import { VERB_BASE, isCommandEntity, familyOf } from '../detect/lexicon.js';
 
-const TRIM_TAIL = /\s*(?:,|;|\s-\s|\s—\s|\bbecause\b|\bsince\b|\bas\b(?= (?:it|that|this|we|i)\b)|\bit is already\b|\bthat is\b|\bthe\b(?= user\b)).*$/;
+const TRIM_TAIL = /\s*(?:,|;|\s-\s|\s—\s|\bbecause\b|\bsince\b|\bas\b(?= (?:it|that|this|we|i)\b)|\bit is already\b|\bthat is\b|\bthe\b(?= user\b)).*$/i;
 
 function baseVerb(w) {
-  return VERB_BASE[w] || w;
+  const l = String(w || '').toLowerCase();
+  if (VERB_BASE[l]) return VERB_BASE[l];
+  // unknown gerund: "pinging" -> "ping", "chatting" -> "chat"
+  if (l.length > 5 && /ing$/.test(l) && /^[a-z]+$/.test(l)) {
+    let b = l.slice(0, -3);
+    if (/([b-df-hj-np-tv-z])\1$/.test(b) && !/(ll|ss|zz)$/.test(b)) b = b.slice(0, -1);
+    return b;
+  }
+  return l;
 }
 
 function tidy(s) {
@@ -22,10 +30,11 @@ function clip(s, max = CONFIG.RULE_MAX_CHARS) {
   return `${(sp > max * 0.6 ? cut.slice(0, sp) : cut).replace(/[\s,;:]+$/, '')}…`;
 }
 
-// Restore a few proper names in generated rules.
+// Restore a few proper names in generated rules. Only all-lowercase words outside
+// backticks are touched; everything else keeps the user's own casing.
 const PROPER = { typescript: 'TypeScript', javascript: 'JavaScript', github: 'GitHub', claude: 'Claude', pr: 'PR', prs: 'PRs', readme: 'README', api: 'API', json: 'JSON', css: 'CSS', html: 'HTML', sql: 'SQL', ci: 'CI', i: 'I' };
 function properCase(s) {
-  return s.replace(/\b[a-z]+\b/g, (w) => PROPER[w] || w).replace(/`([^`]*)`/g, (_, x) => `\`${x.toLowerCase()}\``);
+  return s.split(/(`[^`]*`)/).map((part) => (part.startsWith('`') ? part : part.replace(/(?<![\w./\\-])[a-z]+(?![\w./\\-])/g, (w) => PROPER[w] || w))).join('');
 }
 
 function backtickEntities(s, ents) {
@@ -38,12 +47,12 @@ function backtickEntities(s, ents) {
   return out;
 }
 
-/** Strip the conversational wrapper from a quote, keep the instruction. */
+/** Strip the conversational wrapper from a quote, keep the instruction (original casing). */
 export function coreInstruction(quote) {
-  let t = cleanText(quote).replace(/`/g, '`');
+  let t = cleanText(quote, { keepCase: true });
   t = stripFillers(t, { keepStop: true });
-  t = t.replace(/^(?:(?:i|we) (?:want|need) you to|can you|could you|would you|you should|you must|please)\s+/, '');
-  t = t.replace(/^(?:seriously|again|for the (?:last|nth|\d+\w*) time)[\s,]*/, '');
+  t = t.replace(/^(?:(?:i|we) (?:want|need) you to|can you|could you|would you|you should|you must|please)\s+/i, '');
+  t = t.replace(/^(?:seriously|again|for the (?:last|nth|\d+\w*) time)[\s,]*/i, '');
   return t;
 }
 
@@ -64,9 +73,10 @@ function subcommandsOf(cluster, prog) {
 }
 
 /**
- * Returns {rule, template, kind}
+ * Returns {rule, template, kind}. `opts.redact` is applied to the quote before
+ * any rule text is built, so nothing masked in a quote can reappear in a rule.
  */
-export function ruleFor(cluster) {
+export function ruleFor(cluster, opts = {}) {
   const { prefer, avoid } = cluster;
   const sigs = cluster.signals;
   const explicit = sigs.filter((s) => s.type !== 'cmd_failure');
@@ -89,38 +99,86 @@ export function ruleFor(cluster) {
   }
   const med = cluster.medoid && cluster.medoid.type !== 'cmd_failure' ? cluster.medoid : explicit[0];
   const ents = [prefer, avoid].filter(Boolean);
-  const core = coreInstruction(med.quote);
-  let m = /^(?:do not|never|not to|stop|quit|no more)\s+(.+)$/.exec(core) || /^(?:you )?(?:should not|must not|can not|do not need to)\s+(.+)$/.exec(core);
-  const av = /^avoid\s+(.+)$/.exec(core);
+  const quote = opts.redact ? opts.redact(med.quote) : String(med.quote || '');
+  const core = coreInstruction(quote);
+  const base = { core };
+  let m = /^(?:do not|never|not to|stop|quit|no more)\s+(.+)$/i.exec(core) || /^(?:you )?(?:should not|must not|can not|do not need to)\s+(.+)$/i.exec(core);
+  const av = /^avoid\s+(.+)$/i.exec(core);
   if (av) {
     const rest = tidy(av[1].replace(TRIM_TAIL, ''));
-    if (rest) return { rule: clip(`Avoid ${properCase(backtickEntities(rest, ents))}.`), template: 'never', kind: 'never' };
+    if (rest) return { ...base, rule: clip(`Avoid ${properCase(backtickEntities(rest, ents))}.`), template: 'never', kind: 'never' };
   }
   if (m) {
     let rest = m[1].replace(TRIM_TAIL, '');
+    // "don't forget to X" is a positive rule
+    const fg = /^(?:ever\s+)?forget\s+to\s+(.+)$/i.exec(rest);
+    if (fg) {
+      const r2 = tidy(fg[1]);
+      if (r2.split(' ').length >= 2) return { ...base, rule: clip(`Always ${properCase(backtickEntities(r2, ents))}.`), template: 'always', kind: 'always' };
+    }
     const words = rest.split(' ');
+    if (words[0].toLowerCase() === 'ever') words.shift();
     words[0] = baseVerb(words[0]);
-    if (words[0] === 'ever') words.shift();
     rest = tidy(words.join(' '));
     if (rest.split(' ').length >= 2 || ents.length) {
-      return { rule: clip(`Never ${properCase(backtickEntities(rest, ents))}.`), template: 'never', kind: 'never' };
+      return { ...base, rule: clip(`Never ${properCase(backtickEntities(rest, ents))}.`), template: 'never', kind: 'never' };
     }
   }
-  m = /^(?:always|make sure (?:to|you)|remember to|you (?:need|have) to)\s+(.+)$/.exec(core);
+  m = /^(?:always|make sure (?:to|you)|remember to|you (?:need|have) to)\s+(.+)$/i.exec(core);
   if (m) {
-    const rest = tidy(m[1].replace(TRIM_TAIL, ''));
-    if (rest.split(' ').length >= 2) return { rule: clip(`Always ${properCase(backtickEntities(rest, ents))}.`), template: 'always', kind: 'always' };
+    const words = tidy(m[1].replace(TRIM_TAIL, '')).split(' ');
+    if (/^[A-Z][a-z]+$/.test(words[0])) words[0] = words[0].toLowerCase();
+    const rest = words.join(' ');
+    if (words.length >= 2) return { ...base, rule: clip(`Always ${properCase(backtickEntities(rest, ents))}.`), template: 'always', kind: 'always' };
   }
   if (avoid && !prefer) {
-    return { rule: `Never use \`${avoid}\`.`, template: 'never', kind: 'never' };
+    return { ...base, rule: `Never use \`${avoid}\`.`, template: 'never', kind: 'never' };
   }
   if (prefer && !avoid) {
-    return { rule: `Use \`${prefer}\`.`, template: 'always', kind: 'always' };
+    return { ...base, rule: `Use \`${prefer}\`.`, template: 'always', kind: 'always' };
   }
-  let fb = tidy(core.replace(/\s*\b(?:because|since)\b.*$/, ''));
-  if (!fb) fb = tidy(med.quote);
-  return { rule: clip(`${capitalise(properCase(backtickEntities(fb, ents)))}.`), template: 'fallback', kind: 'freeform' };
+  let fb = tidy(core.replace(/\s*\b(?:because|since)\b.*$/i, ''));
+  if (!fb) fb = tidy(quote);
+  return { ...base, rule: clip(`${capitalise(properCase(backtickEntities(fb, ents)))}.`), template: 'fallback', kind: 'freeform' };
 }
+
+// ---- rule-quality gate ----
+// A rule goes into CLAUDE.md only if it reads as a standing instruction. Clusters that
+// fail stay in the report as "one-off fixes, not rules" and are never applied.
+const BAD_START = new Set(`the a an this that these those it its my your our their his her them to with in on at for of from by and or but
+if when then is are was were be been am i you we they he she there here some any all no not so just also very what which who why how`.split(/\s+/));
+const BAD_END = new Set('the a an to with for of in on at by from and or but that this your my our their its is are was were be if when than as into onto'.split(' '));
+const VAGUE = new Set('do that this it again anymore ever so them those these thing things stuff like there here me you anything something nothing'.split(' '));
+const QUESTION = /^(?:why|what|how|where|when|who|which|did you|do you|are you|is it|is that|is this|was it|can we|should we|should i|could we|have you|does it|does this)\b/i;
+const VERSIONED = /\b(?:node|python|java|go|ruby|php|es|ecmascript|port|version|v|ruby|rust|ubuntu|debian|java|jdk|react|vue|angular|next|php|swift|kotlin|scala|perl|lua|dotnet|net|ios|android|api)\s*$/i;
+
+/** Returns {ok: true} or {ok: false, reason}. */
+export function ruleQuality(r, cluster = {}) {
+  if (r.kind === 'swap' || r.kind === 'command') return { ok: true };
+  if (r.kind === 'freeform') return { ok: false, reason: 'does not read as a standing instruction' };
+  if (r.core && QUESTION.test(r.core)) return { ok: false, reason: 'is a question' };
+  const ents = [cluster.prefer, cluster.avoid].filter(Boolean);
+  const body = String(r.rule).replace(/^(?:Never|Always|Avoid)\s+/, '').replace(/[.…]+$/, '');
+  const plain = body.replace(/`[^`]*`/g, ' X ').replace(/\s+/g, ' ').trim();
+  const words = plain.split(' ').filter(Boolean).map((w) => w.toLowerCase().replace(/[^\w'<>~-]/g, ''));
+  if (!words.length) return { ok: false, reason: 'is a fragment' };
+  if (!/^Avoid /.test(r.rule) && BAD_START.has(words[0])) return { ok: false, reason: 'is a fragment' };
+  const content = words.filter((w) => w && !VAGUE.has(w));
+  if (content.length < 2 && !ents.length) return { ok: false, reason: 'is too vague' };
+  if (BAD_END.has(words[words.length - 1])) return { ok: false, reason: 'is a fragment' };
+  // specific numbers / ids: "42 not 40", "#123", "line 88", hashes, uuids
+  for (const mm of plain.matchAll(/\b\d{2,}\b/g)) {
+    if (!VERSIONED.test(plain.slice(0, mm.index))) return { ok: false, reason: 'mentions a specific number' };
+  }
+  if (/#\d+|\b(?:line|row|issue|ticket|pr|order|id)\s*#?\d+\b|\b(?=[0-9a-f]*\d)(?=[0-9a-f]*[a-f])[0-9a-f]{7,40}\b|\b[0-9a-f]{8}-[0-9a-f]{4}-/i.test(plain)) {
+    return { ok: false, reason: 'mentions a specific id' };
+  }
+  if (/<redacted|<email>/.test(plain)) return { ok: false, reason: 'contains a redacted value' };
+  // addressed at the task in hand rather than at every future session
+  if (/\b(?:give|show|tell|send|get|bring) me\b|\bfor now\b|\bright now\b|\bthis time\b|\b(?:yet|anymore) for\b/i.test(plain)) return { ok: false, reason: 'is about the current task' };
+  return { ok: true };
+}
+
 
 /** The short phrase used in the headline, e.g. "use pnpm, not npm". */
 export function headlinePhrase(cluster) {

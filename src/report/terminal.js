@@ -43,10 +43,11 @@ export function renderTerminal(report, opts = {}) {
   const agents = Object.keys(st.agents || {});
 
   const demoTag = report.demo ? ' [demo data]' : '';
-  let counts = `${st.sessions ?? 0} sessions, ${st.projects ?? 0} projects, ${st.userMessages ?? 0} messages`;
+  const pl = (n, w) => `${n ?? 0} ${w}${(n ?? 0) === 1 ? '' : 's'}`;
+  let counts = `${pl(st.sessions, 'session')}, ${pl(st.projects, 'project')}, ${pl(st.userMessages, 'message')}`;
   let ag = agents.length ? ` (${agents.join(', ')})` : '';
   if (10 + counts.length + ag.length + demoTag.length > width) ag = '';
-  if (10 + counts.length + demoTag.length > width) counts = `${st.sessions ?? 0} sessions`;
+  if (10 + counts.length + demoTag.length > width) counts = pl(st.sessions, 'session');
   out.push(`${bold('sayitonce')} ${dim('·')} ${dim(counts + ag)}${report.demo ? ' ' + amber('[demo data]') : ''}`);
   out.push('');
 
@@ -62,16 +63,17 @@ export function renderTerminal(report, opts = {}) {
     out.push('');
   }
 
-  const shown = clusters.filter((c) => !c.covered).slice(0, top);
+  const shown = clusters.filter((c) => !c.covered && !c.oneOff).slice(0, top);
   const covered = clusters.filter((c) => c.covered);
+  const oneOffs = clusters.filter((c) => c.oneOff && !c.covered);
   const num = (c) => String(c.count).padStart(3);
 
   shown.forEach((c) => {
     const range = `${fmtDate(c.firstSeen)} to ${fmtDate(c.lastSeen)}`;
-    out.push(`${mint(bold(num(c) + 'x'))}  ${c.sessions} sessions  ${dim(range)}  ${dim(tally(c.count))}`);
+    out.push(`${mint(bold(num(c) + 'x'))}  ${c.sessions} session${c.sessions === 1 ? '' : 's'}  ${dim(range)}  ${dim(tally(c.count))}`);
     out.push(`     ${styleRule(c.rule, c, { bold, mint, coral })}${c.unfixed ? ' ' + amber('(unfixed)') : ''}`);
     for (const q of (c.quotes || []).slice(0, 2)) {
-      for (const l of wrap(`"${q.text}"`, width - 8)) out.push(`     ${dim(l)}`);
+      for (const l of wrap(q.command ? `$ ${q.text}` : `"${q.text}"`, width - 8)) out.push(`     ${dim(l)}`);
     }
     const proj = (c.projects || []).slice(0, 3).map((p) => p.name).join(', ');
     out.push(`     ${dim(`[${c.scope}${proj ? ': ' + proj : ''}]${c.hookable ? ' [hookable]' : ''}`)}`);
@@ -84,10 +86,19 @@ export function renderTerminal(report, opts = {}) {
     out.push('');
   }
 
-  const more = clusters.filter((c) => !c.covered).length - shown.length;
+  if (oneOffs.length) {
+    out.push(dim('One-off fixes, not rules (repeated, but they do not read as standing instructions; not written by apply):'));
+    for (const c of oneOffs.slice(0, top)) {
+      const q = (c.quotes || [])[0];
+      out.push(`  ${dim(`${c.count}x`)} ${dim(`"${q ? q.text : c.rule}"`)} ${dim(`(${c.oneOffReason || 'one-off'})`)}`);
+    }
+    out.push('');
+  }
+
+  const more = clusters.filter((c) => !c.covered && !c.oneOff).length - shown.length;
   if (more > 0) out.push(dim(`+${more} more (use --top)`));
   for (const n of st.notes || []) out.push(dim(`note: ${n}`));
-  out.push(`Run: ${bold('npx sayitonce apply')}`);
+  out.push(`Run: ${bold(report.demo ? 'npx sayitonce apply --demo' : 'npx sayitonce apply')}`);
   return out.join('\n') + '\n';
 }
 

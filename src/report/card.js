@@ -19,7 +19,7 @@ function wrapSegs(segs, max) {
 }
 
 export function renderCard(report) {
-  const c = (report.clusters || []).find((x) => x.id === report.headline?.clusterId) || (report.clusters || [])[0];
+  const c = (report.clusters || []).find((x) => x.id === report.headline?.clusterId) || (report.clusters || []).find((x) => !x.oneOff);
   const W = 1200, H = 630;
   const head = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" role="img" aria-label="sayitonce share card">`;
   const bg = `<rect width="${W}" height="${H}" fill="${P.bg}"/><rect x="24" y="24" width="${W - 48}" height="${H - 48}" rx="22" fill="none" stroke="${P.line}" stroke-width="2"/>`;
