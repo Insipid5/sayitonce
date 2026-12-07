@@ -60,7 +60,7 @@ test('landing page: grid children can shrink, so wide terminal lines do not wide
 
 test('plugin skill: every flag it uses is a real CLI flag, and the JSON fields it names exist', async () => {
   const { out: help } = await capture(['--help']);
-  const skill = read('skills/sayitonce/SKILL.md');
+  const skill = read('plugin/skills/sayitonce/SKILL.md');
   const flags = [...new Set([...skill.matchAll(/(?<![\w-])--[a-z][a-z-]+/g)].map((m) => m[0]))];
   assert.ok(flags.length >= 5, 'skill mentions its flags');
   for (const f of flags) assert.ok(help.includes(f), `${f} is documented in --help`);

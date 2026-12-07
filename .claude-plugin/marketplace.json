@@ -11,7 +11,7 @@
   "plugins": [
     {
       "name": "sayitonce",
-      "source": "./",
+      "source": "./plugin",
       "description": "Finds the corrections you keep repeating in your agent logs and proposes CLAUDE.md / AGENTS.md rules. Dry-run by default.",
       "version": "0.2.0",
       "category": "productivity"

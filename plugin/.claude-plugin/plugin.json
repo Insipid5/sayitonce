@@ -9,5 +9,13 @@
   "homepage": "https://github.com/Insipid5/sayitonce",
   "repository": "https://github.com/Insipid5/sayitonce",
   "license": "MIT",
-  "keywords": ["claude-md", "agents-md", "corrections", "claude-code", "codex", "gemini-cli", "rules"]
+  "keywords": [
+    "claude-md",
+    "agents-md",
+    "corrections",
+    "claude-code",
+    "codex",
+    "gemini-cli",
+    "rules"
+  ]
 }

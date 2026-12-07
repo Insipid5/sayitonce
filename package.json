@@ -16,7 +16,7 @@
     "bin",
     "src",
     "fixtures/demo",
-    "skills",
+    "plugin/skills",
     "README.md",
     "LICENSE"
   ],
