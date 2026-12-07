@@ -1,0 +1,4 @@
+node_modules/
+*.sayitonce.bak
+/tmp/
+.DS_Store
