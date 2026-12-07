@@ -1,4 +1,6 @@
-// Build docs/index.html from _landing.template.html. Usage: node docs/_build.mjs [report.json]
+// Build docs/index.html from _landing.template.html.
+// Usage: node bin/sayitonce.js --demo --json > /tmp/demo.json && node docs/_build.mjs /tmp/demo.json
+// (without an argument it falls back to test/fixtures/report.sample.json, which is NOT the live demo output)
 // The terminal block is the real renderTerminal output (from --demo --json when available).
 import fs from 'node:fs';
 import { renderTerminal } from '../src/report/terminal.js';

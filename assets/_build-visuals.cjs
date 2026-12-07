@@ -52,15 +52,26 @@ pre{margin:0;padding:18px 22px;font-family:"JetBrains Mono",monospace;font-varia
   const head = (report.clusters || []).find((c) => c.id === report.headline?.clusterId) || (report.clusters || [])[0];
   const escH = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;');
   const headRule = head.kind === 'swap' ? `Use <span class="k">${escH(head.prefer)}</span>, not <span class="s">${escH(head.avoid)}</span>.` : escH(head.rule.replace(/`/g, ''));
-  await snap(`<html><head><style>${BASE}body{width:1600px;height:400px;position:relative;overflow:hidden;background:radial-gradient(900px 420px at 8% 0,rgba(61,220,151,.18),transparent 70%),#0B0D10}
-.l{position:absolute;left:96px;top:70px}.l svg{height:64px}.l h1{font:800 76px/1 "JetBrains Mono";letter-spacing:-.05em;margin:26px 0 14px}.l h1 em{font-style:normal;color:#3DDC97}.l p{font:400 26px Inter;color:#9a9ea8;margin:0}
-.r{position:absolute;right:96px;top:70px;text-align:right}.r .n{font:800 190px/1 "JetBrains Mono";color:#3DDC97;letter-spacing:-.07em}.r .n small{font-size:92px;color:#E8E6E3;letter-spacing:0}
-.r .u{font:700 34px "JetBrains Mono";margin-top:6px}.k{color:#3DDC97}.s{color:#E07A6F;text-decoration:line-through}</style></head><body>
+  // banner (1600x400): dark for GitHub dark mode, light for light mode (README uses <picture>)
+  const bannerHtml = (t) => `<html><head><style>${BASE}body{width:1600px;height:400px;position:relative;overflow:hidden;color:${t.fg};background:radial-gradient(900px 420px at 8% 0,${t.glow},transparent 70%),${t.bg}}
+.l{position:absolute;left:96px;top:70px}.l svg{height:64px}.l svg g{stroke:${t.fg}}.l svg>line{stroke:${t.mint}}.l h1{font:800 76px/1 "JetBrains Mono";letter-spacing:-.05em;margin:26px 0 14px}.l h1 em{font-style:normal;color:${t.mint}}.l p{font:400 26px Inter;color:${t.muted};margin:0}
+.r{position:absolute;right:96px;top:70px;text-align:right}.r .n{font:800 190px/1 "JetBrains Mono";color:${t.mint};letter-spacing:-.07em}.r .n small{font-size:92px;color:${t.fg};letter-spacing:0}
+.r .u{font:700 34px "JetBrains Mono";margin-top:6px}.k{color:${t.mint}}.s{color:${t.coral};text-decoration:line-through}</style></head><body>
 <div class="l">${MARK}<h1>Say it once.<br><em>Your agent remembers.</em></h1><p>Turn the corrections you keep repeating into CLAUDE.md rules.</p></div>
-<div class="r"><div class="n">${head.count}<small>x</small></div><div class="u">${headRule}</div></div></body></html>`, 1600, 400, path.join(root, 'assets/banner.png'));
+<div class="r"><div class="n">${head.count}<small>x</small></div><div class="u">${headRule}</div></div></body></html>`;
+  await snap(bannerHtml({ bg: '#0B0D10', fg: '#E8E6E3', muted: '#9a9ea8', mint: '#3DDC97', coral: '#E07A6F', glow: 'rgba(61,220,151,.18)' }), 1600, 400, path.join(root, 'assets/banner.png'));
+  await snap(bannerHtml({ bg: '#F6F5F1', fg: '#14171B', muted: '#5d636c', mint: '#0E9A5F', coral: '#C24E3E', glow: 'rgba(14,154,95,.13)' }), 1600, 400, path.join(root, 'assets/banner-light.png'));
 
-  // README hero: terminal + diff side by side
-  await snap(`<html><head><style>${BASE}${TCSS}body{width:1500px;height:630px;padding:50px 50px;display:flex;gap:26px;align-items:flex-start;background:radial-gradient(800px 400px at 0 0,rgba(61,220,151,.13),transparent 70%),#0B0D10}</style></head><body>${termDiv('npx sayitonce --demo --top 2', `<span class="prompt">$</span> npx sayitonce --demo --top 2\n${scan.join('\n')}`, 660, 530, 13)}${termDiv('npx sayitonce apply --demo', `<span class="prompt">$</span> npx sayitonce apply --demo\n${diffHtml.join('\n')}`, 700, 400, 12)}</body></html>`, 1500, 630, path.join(root, 'assets/hero.png'));
+  // README hero: terminal + diff side by side, transparent background so it sits well on GitHub light and dark
+  const heroPanel = (title, bodyHtml, w, fsz) => `<div class="t" style="width:${w}px;box-shadow:0 24px 48px -20px rgba(0,0,0,.45)"><div class="bar"><i></i><i></i><i></i><span>${title}</span></div><pre style="font-size:${fsz}px;line-height:1.5">${bodyHtml}</pre></div>`;
+  {
+    const p = await browser.newPage({ viewport: { width: 1500, height: 700 }, deviceScaleFactor: 1 });
+    await p.setContent(`<html><head><style>${BASE}${TCSS}html,body{background:transparent}#h{display:inline-flex;gap:24px;align-items:stretch;padding:24px 30px 44px}</style></head><body><div id="h">${heroPanel('npx sayitonce --demo --top 2', `<span class="prompt">$</span> npx sayitonce --demo --top 2\n${scan.join('\n')}`, 640, 13)}${heroPanel('npx sayitonce apply --demo', `<span class="prompt">$</span> npx sayitonce apply --demo\n${diffHtml.join('\n')}`, 752, 12)}</div></body></html>`, { waitUntil: 'load' });
+    await p.evaluate(() => document.fonts.ready); await p.waitForTimeout(200);
+    await (await p.$('#h')).screenshot({ path: path.join(root, 'assets/hero.png'), omitBackground: true });
+    await p.close();
+  }
+  if (process.env.SKIP_GIF) { await browser.close(); return; }
 
   // GIFs
   const W = 940, H = 640;

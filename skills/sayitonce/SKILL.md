@@ -15,7 +15,7 @@ sayitonce reads the user's local agent logs (Claude Code, Codex, Gemini CLI), cl
    npx sayitonce --json --project "$PWD"
    ```
 
-   Read the JSON. Report the top clusters in plain language: the rule, how many times (`count`), across how many `sessions`, last seen, and whether it is `covered` (already in their rules but still corrected). Mention `unfixed` command failures separately. Do not print raw quotes unless the user asks; they are redacted but still the user's words.
+   Read the JSON. Each entry in `clusters` has `rule`, `count`, `sessions`, `lastSeen`, `scope` (`project` or `global`) and `covered` (already in their rules but still corrected). Report the top clusters in plain language. Some entries carry extra flags: `unfixed: true` is a command that keeps failing with no known fix (mention these separately), and `oneOff: true` is a repeated one-task fix that `apply` never writes (do not present it as a rule). Do not print raw `quotes` unless the user asks; they are redacted but still the user's words.
 
 2. Show the dry run. Run:
 

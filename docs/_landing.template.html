@@ -5,7 +5,10 @@
 <meta property="og:title" content="sayitonce: say it once. Your agent remembers.">
 <meta property="og:description" content="Find the corrections you keep repeating to your coding agent and turn them into rules. Local, deterministic, zero dependencies.">
 <meta property="og:image" content="https://insipid5.github.io/sayitonce/social-preview.png">
-<meta property="og:type" content="website"><meta name="twitter:card" content="summary_large_image">
+<meta property="og:type" content="website"><meta property="og:url" content="https://insipid5.github.io/sayitonce/">
+<meta property="og:image:width" content="1280"><meta property="og:image:height" content="640"><meta property="og:image:alt" content="sayitonce share card: Use pnpm, not npm. 23 times across 9 sessions.">
+<meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="sayitonce: say it once. Your agent remembers."><meta name="twitter:description" content="Find the corrections you keep repeating to your coding agent and turn them into rules. Local, deterministic, zero dependencies."><meta name="twitter:image" content="https://insipid5.github.io/sayitonce/social-preview.png">
+<meta name="color-scheme" content="dark"><meta name="theme-color" content="#0B0D10"><link rel="canonical" href="https://insipid5.github.io/sayitonce/">
 <link rel="icon" type="image/svg+xml" href="mark.svg">
 <style>
 @font-face{font-family:"JetBrains Mono";font-weight:500;src:url(fonts/JetBrainsMono-Medium.ttf) format("truetype");font-display:swap}
@@ -22,7 +25,7 @@ a{color:var(--mint);text-decoration:none}a:hover{text-decoration:underline}
 nav{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
 .brand{display:flex;gap:12px;align-items:center;font:700 19px var(--mono);color:var(--text)}.brand img{height:26px}
 nav .links{display:flex;gap:22px;font:500 14px var(--mono)}nav .links a{color:var(--muted)}nav .links a:hover{color:var(--text);text-decoration:none}
-.hero{display:grid;grid-template-columns:1fr 1.08fr;gap:44px;align-items:center;padding:52px 0 70px}
+.hero{display:grid;grid-template-columns:.9fr 1.2fr;gap:44px;align-items:center;padding:52px 0 70px}
 .eyebrow{font:600 12px var(--mono);letter-spacing:.16em;text-transform:uppercase;color:var(--mint);margin:0 0 16px}
 h1{font:800 clamp(40px,5.6vw,66px)/1.02 var(--mono);letter-spacing:-.05em;margin:0 0 20px}
 h1 em{font-style:normal;color:var(--mint)}
@@ -50,6 +53,7 @@ h2{font:800 clamp(28px,3.6vw,40px)/1.1 var(--mono);letter-spacing:-.04em;margin:
 .demo .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 18px;border-bottom:1px solid var(--line);font:500 13px var(--mono);color:var(--muted);flex-wrap:wrap;gap:8px}
 .demo iframe{display:block;width:100%;height:640px;border:0;background:var(--bg)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.hero>*,.grid2>*,.steps>*{min-width:0}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:26px}
 .panel h3{font:700 19px var(--mono);margin:0 0 10px;letter-spacing:-.02em}.panel p,.panel li{color:#b9bcc4;font-size:15.5px}
 .panel ul{padding-left:20px;margin:8px 0 0}
@@ -65,7 +69,7 @@ td:first-child{font:600 14px var(--mono);color:var(--muted);width:24%}td.us{back
 .kit b{font:700 17px var(--mono);display:block;margin-bottom:4px}.kit span{color:var(--muted);font-size:14px}.kit .me{border-color:var(--mint)}
 footer{border-top:1px solid var(--line);margin-top:40px;padding:32px 0 56px;color:var(--muted);font:500 13px var(--mono);display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 footer a{color:var(--muted)}footer a:hover{color:var(--mint)}
-@media (max-width:900px){.hero,.grid2{grid-template-columns:1fr}.steps,.kit{grid-template-columns:1fr}nav .links a:not(.gh){display:none}.demo iframe{height:520px}td:first-child{width:auto}}
+@media (max-width:900px){.hero,.grid2{grid-template-columns:1fr}.steps,.kit{grid-template-columns:1fr}nav .links a:not(.gh){display:none}.demo iframe{height:520px}td:first-child{width:auto}th,td{padding:12px 10px;font-size:14px}h1{font-size:clamp(34px,10vw,44px)}.term pre{font-size:11.5px}}
 </style></head><body><div class="wrap">
 <nav><a class="brand" href="./"><img src="mark.svg" alt="">sayitonce</a><div class="links"><a href="#demo">Demo</a><a href="#how">How it works</a><a href="#privacy">Privacy</a><a class="gh" href="https://github.com/Insipid5/sayitonce">GitHub</a></div></nav>
 <header class="hero"><div>
