@@ -4,6 +4,8 @@
   <img src="assets/banner.png" alt="sayitonce: Say it once. Your agent remembers." width="100%">
 </picture>
 
+<h1 align="center">sayitonce: CLAUDE.md and AGENTS.md rules from the corrections you repeat</h1>
+
 <p align="center"><b>Find the corrections you keep repeating to your coding agent, and write them down as rules.</b><br>Local. Deterministic. No LLM, no network, zero dependencies.</p>
 
 <p align="center">
